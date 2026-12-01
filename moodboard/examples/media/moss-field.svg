@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+<defs>
+  <radialGradient id="moss" cx="0.3" cy="0.25" r="0.9">
+    <stop offset="0" stop-color="#9aa994"/>
+    <stop offset="0.5" stop-color="#7a8b7f"/>
+    <stop offset="1" stop-color="#4f5f55"/>
+  </radialGradient>
+</defs>
+<rect width="1200" height="800" fill="url(#moss)"/>
+<g fill="#f3ede4" opacity="0.16">
+  <circle cx="880" cy="220" r="150"/>
+  <circle cx="1010" cy="560" r="90"/>
+</g>
+<path d="M0 640 C 300 600, 700 700, 1200 620 L1200 800 L0 800Z" fill="#3f4d44" opacity="0.35"/>
+</svg>

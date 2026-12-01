@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cooler paper, a lilac veil, more depth</title>
+<style>
+ :root{--ink:#14140f;--paper:#f6f5f1;--dim:#6c6c63;--line:#d9d7cf;--add:#e6f4ea;--del:#fbe9e7;--warm:#b4552b;--ok:#1a7f37;--bad:#c0392b}
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,Inter,sans-serif}
+ .wrap{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
+ .head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px}
+ .head h1{font-size:19px;font-weight:500;letter-spacing:-.01em}
+ .head .b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;color:var(--dim)}
+ .pill{display:inline-block;padding:2px 9px;border-radius:100px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+ .pill.bad{background:#fdecea;color:var(--bad);border:1px solid #f5c6c0}
+ .pill.ok{background:#e7f4ea;color:var(--ok);border:1px solid #bfe2c9}
+ .panel{border:1px solid var(--line);background:#fff;margin-top:18px}
+ .panel h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:11px 14px;border-bottom:1px solid var(--line);font-weight:500;display:flex;justify-content:space-between}
+ .panel ul{list-style:none}
+ .panel li{padding:9px 14px;border-bottom:1px solid #efeee8;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+ .panel li:last-child{border-bottom:0}
+ .panel li.ok{color:var(--ok)}
+ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;color:#4a4a42}
+ .panel li .l{color:var(--dim);font-size:11.5px}
+ .panel li .m{color:#3a3a33}
+ .ck{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border:1px solid var(--line);color:#55554c}
+ .ck.added{border-color:#bfe2c9;color:var(--ok)}
+ .ck.removed{border-color:#f5c6c0;color:var(--bad)}
+ .diff{border:1px solid var(--line);background:#fff;margin-top:18px;overflow:auto}
+ table.d{border-collapse:collapse;width:100%;font-family:"JetBrains Mono",monospace;font-size:12px}
+ table.d td{padding:1px 8px;vertical-align:top;white-space:pre}
+ td.no{color:#a5a49a;text-align:right;width:36px;user-select:none;border-right:1px solid #efeee8}
+ td.sign{width:14px;color:#8a8a80}
+ tr.add td{background:var(--add)}
+ tr.del td{background:var(--del)}
+ td.code{white-space:pre-wrap}
+ tr.cmt td{background:#fbfbf9;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
+ tr.cmt .inline{padding:11px 14px}
+ .cwrap{border:1px solid var(--line);background:#fbfbf9;margin-top:18px;padding:0}
+ .inline{padding:12px 14px;border-bottom:1px solid var(--line)}
+ .inline:last-child{border-bottom:0}
+ .who{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim);margin-bottom:6px}
+ .av{width:16px;height:16px;background:var(--ink);border-radius:3px;display:inline-block}
+ .bot{border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+ .ln{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px}
+ .fmsg{font-size:13px;color:#3a3a33;padding:3px 0}
+ .boards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+ .boards figure{border:1px solid var(--line);background:#fff}
+ .boards figcaption{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:8px 10px;border-bottom:1px solid var(--line)}
+ .boards .frame{position:relative;overflow:hidden;height:520px;background:#f4f3ee}
+ .boards iframe{width:100%;height:520px;border:0;display:block}
+ .review{border:1px solid var(--line);background:#fff;margin-top:18px}
+ .review .who{padding:11px 14px;border-bottom:1px solid var(--line);margin:0}
+ .review p{padding:12px 14px;font-size:13px;color:#3a3a33;max-width:74ch}
+ .foot{margin-top:18px;font-size:11.5px;color:var(--dim)}
+ .rules{list-style:none;margin-top:8px}
+ .rules li{display:flex;gap:10px;padding:3px 0}
+ .rules code{flex:0 0 auto;color:var(--ink)}
+ @media(max-width:860px){.boards{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+ <div class="head">
+  <h1>Cooler paper, a lilac veil, more depth <span class="pill bad">failed</span></h1>
+  <span class="b">feat/warmer-paper · examples/invitation.mood · brand.moodprofile</span>
+ </div>
+
+ <div class="panel">
+  <h2><span>Checks · moodreview check --profile</span><span>3 findings</span></h2>
+  <ul><li><code>require note  all</code><span class='l'>examples/invitation.mood:11</span><span class='m'>r2 has no note — a ref without words is a picture</span></li><li><code>forbid tag gradient</code><span class='l'>examples/invitation.mood:11</span><span class='m'>r2 is tagged &#x27;gradient&#x27; — the 2021 tell; we ship flat colour</span></li><li><code>forbid brief elegant</code><span class='l'>examples/invitation.mood:0</span><span class='m'>the brief says &#x27;elegant&#x27; — a word that means nothing to a builder</span></li></ul>
+ </div>
+
+ <div class="panel">
+  <h2><span>What changed, in design terms</span><span>1 edited, 1 rewrote</span></h2>
+  <ul><li><span class='ck edited'>edited</span><code>r2</code><span class='m'>note &#x27;warm paper, not white&#x27; → &#x27;&#x27;; tags &#x27;ground&#x27; → &#x27;ground,gradient&#x27;; by &#x27;human&#x27; → &#x27;llm&#x27;</span></li><li><span class='ck rewrote'>rewrote</span><code>intent</code><span class='m'>brief</span></li></ul>
+ </div>
+
+ <div class="diff"><table class="d"><tr class='ctx'><td class='no'>1</td><td class='no'>1</td><td class='sign'></td><td class='code'>mood/1 invitation</td></tr><tr class='ctx'><td class='no'>2</td><td class='no'>2</td><td class='sign'></td><td class='code'>&nbsp;</td></tr><tr class='ctx'><td class='no'>3</td><td class='no'>3</td><td class='sign'></td><td class='code'>[meta]</td></tr><tr class='ctx'><td class='no'>4</td><td class='no'>4</td><td class='sign'></td><td class='code'>title Seventy-Five — a dinner invitation</td></tr><tr class='ctx'><td class='no'>5</td><td class='no'>5</td><td class='sign'></td><td class='code'>&nbsp;</td></tr><tr class='ctx'><td class='no'>6</td><td class='no'>6</td><td class='sign'></td><td class='code'>[brief]</td></tr><tr class='del'><td class='no'>7</td><td class='no'></td><td class='sign'>-</td><td class='code'>intent an invitation she is proud to send, not a party template</td></tr><tr class='add'><td class='no'></td><td class='no'>7</td><td class='sign'>+</td><td class='code'>intent an invitation she is proud to send, warm and elegant, with depth behind the type</td></tr><tr class='ctx'><td class='no'>8</td><td class='no'>8</td><td class='sign'></td><td class='code'>&nbsp;</td></tr><tr class='ctx'><td class='no'>9</td><td class='no'>9</td><td class='sign'></td><td class='code'>[refs]</td></tr><tr class='ctx'><td class='no'>10</td><td class='no'>10</td><td class='sign'></td><td class='code'>r1 text @0,0 420x280 - by=human tags=form &quot;one sheet, nothing to scroll&quot;</td></tr><tr class='del'><td class='no'>11</td><td class='no'></td><td class='sign'>-</td><td class='code'>r2 color @440,0 420x280 #F6F1E7 by=human tags=ground &quot;warm paper, not white&quot;</td></tr><tr class='add'><td class='no'></td><td class='no'>11</td><td class='sign'>+</td><td class='code'>r2 color @440,0 420x280 #F6F1E7 by=llm tags=ground,gradient</td></tr><tr class='cmt'><td colspan='4'><div class='inline'><div class='who'><span class='av'></span> moodreview <span class='bot'>bot</span><span class='ln'>examples/invitation.mood:11</span></div><div class='fmsg'><code>require note  all</code> · r2 has no note — a ref without words is a picture</div><div class='fmsg'><code>forbid tag gradient</code> · r2 is tagged &#x27;gradient&#x27; — the 2021 tell; we ship flat colour</div></div></td></tr><tr class='ctx'><td class='no'>12</td><td class='no'>12</td><td class='sign'></td><td class='code'>r3 text @880,0 420x280 - by=llm tags=type &quot;no script, no gold&quot;</td></tr><tr class='ctx'><td class='no'>13</td><td class='no'>13</td><td class='sign'></td><td class='code'>r4 color @0,300 420x280 #9E3B2E by=human tags=accent &quot;the red of an envelope liner&quot;</td></tr><tr class='ctx'><td class='no'>14</td><td class='no'>14</td><td class='sign'></td><td class='code'>r5 text @440,300 420x280 - by=llm tags=copy &quot;date, place, by when: plain words&quot;</td></tr><tr class='ctx'><td class='no'>15</td><td class='no'>15</td><td class='sign'></td><td class='code'>r6 text @880,300 420x280 - by=human tags=anti &quot;not: foil, confetti, clip-art&quot;</td></tr></table></div>
+
+ <div class='cwrap'><div class='inline'><div class='who'><span class='av'></span> moodreview <span class='bot'>bot</span><span class='ln'>review</span></div><div class='fmsg'><code>forbid brief elegant</code> the brief says &#x27;elegant&#x27; — a word that means nothing to a builder</div></div></div>
+
+ <div class="boards">
+  <figure><figcaption>Before · main</figcaption><div class="frame"><iframe srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Seventy-Five — a dinner invitation · moodboard&lt;/title&gt;
+&lt;meta name=&quot;description&quot; content=&quot;A moodboard: pictures and the words that hold them together. Read-only view.&quot;&gt;
+&lt;style&gt;
+  :root { --aspect:2.0610;--wd:1352px;--wh:656px; }
+
+  /* Chrome is deliberately colourless: every value here has zero chroma, so a
+     board is judged against the work and never against the interface. Saturation
+     belongs in the artefacts. Light is the default because reference imagery is
+     usually judged on paper, not on black. */
+  :root {
+    --bg: #e9e9e9; --paper: #f4f4f4; --ink: #171717; --dim: #5f5f5f;
+    --line: #d6d6d6; --card: #fbfbfb;
+    --hi: #171717; --accent: var(--hi);
+    --grid-dot: #00000014; --chip: #ffffffdd; --chip-solid: #ffffff;
+    --bg-fade: #e9e9e9f2; --shade: #00000012;
+    /* The modal scrim belongs to the theme: a fixed white veil turned the
+       dark board into a white screen (1,440/1,440 sampled pixels above 200
+       luminance over a #101010 page). Equal channels keep it achromatic. */
+    --veil: #fffffff9;
+    --sans: &quot;Inter Tight&quot;, Inter, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  html[data-theme=&quot;dark&quot;] {
+    --bg: #101010; --paper: #1b1b1b; --ink: #ededed; --dim: #8a8a8a;
+    --line: #2b2b2b; --card: #232323;
+    --hi: #ededed; --accent: var(--hi);
+    --grid-dot: #ffffff12; --chip: #1c1c1cee; --chip-solid: #1c1c1c;
+    --bg-fade: #101010f2; --shade: #00000055;
+    --veil: #0d0d0df9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+
+  /* The artboard fits the container by CSS alone: fixed aspect ratio, width
+     capped by both axes. No script is needed to see the whole board. */
+  #stage {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    touch-action: none; overscroll-behavior: none;
+    padding: 62px clamp(10px, 3vmin, 40px) clamp(10px, 3vmin, 34px);
+    overflow: hidden;
+  }
+  #world {
+    position: relative; width: min(100%, calc((100vh - 130px) * var(--aspect)));
+    background: var(--paper);
+    /* Paper on desk is a 1.06:1 step (rgb 244 on 233) with no border, so at 800
+       the sheet&#x27;s left edge could not be seen at all. One hairline, scaled by
+       --k so it stays 1 *screen* px at every zoom, defines the edge without
+       turning the sheet into a card. */
+    outline: calc(1px * var(--k, 1)) solid rgb(0 0 0 / 14%);
+    container-type: inline-size;
+    transform-origin: 0 0;
+  }
+  /* Caption strip: captions hang below the last row&#x27;s frame, so the sheet itself
+     extends far enough to hold them. Without it the last row&#x27;s second line sat
+     20.8px below the paper, on the grey surround, cut by the sheet&#x27;s edge.
+     The strip lives inside #world, which the fit scales by 1/--k, so its
+     height has to be multiplied by --k to stay 46 screen px (dividing was the
+     wrong direction: at 800 it rendered 14.2px and the last row&#x27;s note hung
+     23.6px past the paper onto the desk). Same rule as the annotation strokes. */
+  #world::after {
+    /* The strip is part of the sheet, so the sheet&#x27;s edge has to travel with
+       it: the outline is drawn on #world&#x27;s box, which ends where the art does,
+       and a hairline 46px above the strip&#x27;s own bottom edge read as the sheet
+       ending and the last caption hanging off it in the margin. The strip now
+       starts 1px above the box&#x27;s bottom edge (painting over that hairline —
+       descendants paint after their parent&#x27;s outline) and carries the three
+       missing sides itself, so one rectangle encloses art and captions. */
+    /* The strip&#x27;s edge is an outline on the same box edges as #world&#x27;s, so
+       Chrome snaps both to the same device column and the silhouette is one
+       rectangle: art hairline and apron hairline render at 210/209 rather than
+       the 210/224 step a border produced (a border is antialiased across two
+       columns, an outline is snapped to one). */
+    content: &quot;&quot;; position: absolute; left: 0; right: 0;
+    top: calc(100% - 1px * var(--k, 1));
+    /* 47 covered the plates&#x27; last row but not the taller text card that shares
+       it: its note ran 3px past the strip. One number owns this: CAPTION_BAND
+       in the script, which reserves the same height in the fit and lets a
+       second line through only while it still lands here. */
+    height: calc(56px * var(--k, 1));
+    box-sizing: border-box;
+    background: var(--paper);
+    /* Outline, not border: Chrome snaps outlines to the device grid and
+       antialiases borders, so a border here rendered at 224 right next to the
+       sheet&#x27;s own 210 hairline — a 6% step exactly where the art ends (pixel
+       column x=183, 800x513: 210 at y=386, 224 at y=415). Same mechanism, same
+       snapped column, one continuous edge. The outline&#x27;s top side is clipped
+       away because it would draw a line across the sheet one pixel above the
+       seam; the box&#x27;s own background starts at that clip, so the two papers
+       meet without a gap. */
+    outline: calc(1px * var(--k, 1)) solid rgb(0 0 0 / 14%);
+    clip-path: polygon(-6px 0, calc(100% + 6px) 0, calc(100% + 6px) calc(100% + 6px), -6px calc(100% + 6px));
+    border-radius: 0 0 2px 2px;
+  }
+  /* With no cards there is nothing for the apron to hold: it is blank paper
+     under a welcome block, and it pushed that block 34.8px above the sheet&#x27;s
+     optical centre (paper 64..440, block centre 217.2 against 252). */
+  body:not(:has(.ref)) #world::after { display: none; }
+  .grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .ref { position: absolute; z-index: 1; }
+  /* A card is a tab stop in the read-only board: the note is the content, and
+     a hover-only reveal left every keyboard user with the clipped line. The
+     ring is suppressed for pointer focus and shown for keyboard focus. */
+  .ref:focus { outline: none; }
+  .ref:focus-visible {
+    outline: calc(2px * var(--k, 1)) solid var(--ink);
+    outline-offset: calc(3px * var(--k, 1));
+    border-radius: 12px;
+  }
+  .ref .frame {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    border-radius: 10px; background: var(--card); border: 1px solid var(--line);
+  }
+  .ref img { width: 100%; height: 100%; object-fit: contain; display: block;
+    background: var(--card); -webkit-user-drag: none; user-select: none; }
+  /* A card that was just pasted or dropped gets a short grey outline so the
+     person can see where it landed without the board flashing a colour. */
+  .ref.fresh .frame {
+    box-shadow: 0 0 0 2px var(--ink), 0 18px 40px -18px #00000066;
+    transition: box-shadow .25s ease;
+  }
+  .ref.missing .frame {
+    display: grid; place-items: center; color: var(--dim); padding: 10px; text-align: center;
+    font: 500 clamp(8px, 0.9cqw, 12px)/1.4 var(--mono); word-break: break-all;
+  }
+  .ref.k-text .frame {
+    background: transparent; border: 0; display: flex; align-items: center;
+    font-size: clamp(11px, 2.4cqw, 34px); line-height: 1.22;
+    letter-spacing: -.02em; font-weight: 620;
+  }
+  /* The signature is a credit line, not the last words of the sentence: an
+     inline span made &quot;not a widget you dismiss&quot; run straight into the signature. */
+  .ref.k-text .q { display: block; }
+  .ref.k-text .by {
+    display: block; margin-top: calc(10px * var(--k, 1)); text-align: left;
+    font: 500 calc(9.5px * var(--k, 1))/1 var(--mono);
+    text-transform: uppercase; letter-spacing: .14em; opacity: .45;
+  }
+  .ref.k-color .frame {
+    /* the colour rides on .ref&#x27;s inline style; the frame paints the card, so it
+       has to inherit it or a swatch renders as a blank white card */
+    background: inherit; border-color: transparent;
+  }
+  .ref.k-color { container-type: inline-size; }
+  .ref.k-color .hex {
+    position: absolute; left: 7%; bottom: 6%;
+    font: 500 clamp(9px, 3.4cqw, 16px)/1 var(--mono);
+    letter-spacing: .06em; text-transform: uppercase;
+    color: #fff;
+  }
+  /* whichever ink wins on contrast, decided at build time — difference blending
+     through a mid-tone eats half the glyphs. Plain black and white, because the
+     chrome contract is &quot;no tinted literals&quot;: the swatch supplies the colour. */
+  .ref.k-color .hex.on-ink { color: #000; }
+  /* A URL reference is a page, not a picture. Painted as an empty frame it
+     reads as an image that failed to load; given its own type it reads as a
+     card someone chose. Type scales with the card, not the board. */
+  .ref.k-url { container-type: inline-size; }
+  .ref.k-url .frame { padding: 8% 7%; display: grid; grid-template-rows: auto 1fr auto; }
+  .ref.k-url .lk {
+    font: 500 clamp(7px, 1.9cqw, 11px)/1 var(--mono); letter-spacing: .16em;
+    text-transform: uppercase; color: var(--dim);
+  }
+  .ref.k-url .host {
+    font: 600 clamp(12px, 5.4cqw, 34px)/1.02 var(--sans); letter-spacing: -.02em;
+    align-self: center; word-break: break-word; text-wrap: balance;
+  }
+  .ref.k-url .host em {
+    display: block; font: 400 clamp(8px, 2.2cqw, 12px)/1.45 var(--mono);
+    font-style: normal; color: var(--dim); letter-spacing: .02em; margin-top: .55em;
+  }
+  .ref.k-url .note {
+    font: 400 clamp(9px, 2.45cqw, 13px)/1.5 var(--sans); color: var(--ink);
+    border-top: 1px solid var(--line); padding-top: .7em; max-width: 46ch;
+  }
+  .ref.k-url .go {
+    position: absolute; right: 6%; bottom: 6%;
+    font: 500 clamp(7px, 1.9cqw, 11px)/1 var(--mono); color: var(--dim);
+  }
+
+  /* Captions are read at any zoom, so they are sized in *screen* pixels:
+     --k is 1/camera-scale (set by both cameras), which cancels the world
+     transform. At 36% the board used to go mute (display:none); now the words
+     stay 11.5 px. */
+  .cap {
+    position: absolute; left: 0; right: 0;
+    /* 1.30, not 1.38: at 800 the resting line was 15.50px tall in a 23.67px
+       gutter anchored 6px below its plate, so its box ended 0.07px above the
+       next row&#x27;s artwork and the name read as a label glued to the picture
+       below. 5px + 1.30 leaves 3.7px of air under every resting caption. */
+    font: 500 calc(12.5px * var(--k, 1))/1.3 var(--sans); color: var(--dim);
+    /* one line, always: a caption that grows to two lines changes the height of
+       the card it belongs to and knocks the grid out of rhythm. The sentence
+       ends in an ellipsis and comes back whole on hover or focus. The paper
+       background keeps a group frame from being drawn through the words. */
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: var(--paper);
+  }
+  .ref:hover .cap, .ref:focus-within .cap {
+    /* The whole note, at whatever height this note actually needs. A fixed
+       three-line clamp dropped the end of every long sentence at 800, where a
+       420x320 card is 129 px wide and its note runs to four lines; the row
+       gutter there is 19 px, so a downward reveal always lands on the row
+       below. fitCaptions() writes --capopen from the node&#x27;s own wrap count, so
+       the clamp matches the sentence instead of a guess. */
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--capopen, 4); line-clamp: var(--capopen, 4);
+    white-space: normal; overflow: hidden;
+    /* Upward by exactly the lines it adds, so the ticket&#x27;s bottom edge stays
+       where the resting line was: the reveal opens inside its own card and
+       never covers a neighbour. An auto top plus a bottom offset collapsed
+       the clamp in Chrome, so the static position remains the anchor. */
+    margin-top: calc(-1lh * var(--caplift, calc(var(--capopen, 4) - 1)));
+    background: var(--paper); z-index: 6;
+    /* The 4px paper ring separates the ticket from whatever it lands on; the
+       drop shadow underneath says which surface is on top. Without it, an
+       opaque caption sitting over the artwork below read as one merged block
+       rather than a sheet laid on the picture. */
+    box-shadow: 0 0 0 4px var(--paper), 0 8px 22px rgba(0, 0, 0, .16);
+    border-radius: 3px;
+  }
+  /* The caption lives inside the plate&#x27;s own stacking context, so raising the
+     caption alone leaves it under the next row: at 800 a hovered sentence was
+     63.5px tall with 48.8px of it painted behind the card below. The plate has
+     to come forward with it. */
+  .ref:hover, .ref:focus-within { z-index: 8; }
+  /* The viewer&#x27;s plates are tab stops (tabindex=0) but drew no ring at all, so
+     a keyboard user&#x27;s only cue was a note expanding somewhere above the card
+     they had actually reached. 2px in screen px (--k is the reciprocal of the
+     camera scale), so the ring holds at every fit. */
+  .ref:focus-visible {
+    outline: calc(2px * var(--k, 1)) solid var(--ink);
+    outline-offset: calc(2px * var(--k, 1));
+    border-radius: calc(2px * var(--k, 1));
+  }
+  /* The id and the attribution are machine tokens; set flush against the note
+     they read as one run-on word (&quot;r1LLM near-black walls…&quot;). A middot after
+     each keeps the sentence starting as a sentence. */
+  .cap .id, .cap .by { display: inline; }
+  .cap .id::after, .cap .by::after { content: &quot;\00b7&quot;; margin: 0 .5ch; font-weight: 400; }
+  /* Below ~900px the plate used to show its attribution alone, so a finished
+     board read as pictures plus &quot;r1 LLM&quot; tags. One ellipsised line of the real
+     sentence beats no sentence; fitCaptions demotes it if it will not clear. */
+  .cap .id { font: 600 calc(10.5px * var(--k, 1)) var(--mono); color: var(--ink); letter-spacing: .06em; }
+  /* The ref id is an editing handle, not a fact about the picture: on the
+     read-only board &quot;r4 . matte oak grain&quot; reads as a run-on word with a
+     machine key glued to the front. The attribution stays, the key goes. */
+  body:not(.editing) .cap .id { display: none; }
+  /* Same argument for the credit: on a 129px line at 800 &quot;LLM . &quot; spent a
+     third of the words on a stamp the reader cannot act on, so the note gets
+     the line and the attribution waits for the hover (and the title carries
+     it either way). */
+  body:not(.editing) .cap .by { display: none; }
+  body:not(.editing) .ref:hover .cap .id, body:not(.editing) .ref:hover .cap .by,
+  body:not(.editing) .ref:focus-within .cap .id, body:not(.editing) .ref:focus-within .cap .by { display: inline; }
+  .cap .by {
+    font: 500 calc(9.5px * var(--k, 1)) var(--mono); text-transform: uppercase;
+    letter-spacing: .08em; color: var(--dim);
+  }
+  .cap .txt { display: inline; white-space: nowrap; }
+  .ref:hover .cap .txt, .ref:focus-within .cap .txt { white-space: normal; }
+  /* A note may take a second line, but only where the script measured that the
+     taller caption still clears every card and every edge of the sheet: the
+     editor clipped six of eight notes mid-word at 1100 without it. The hover
+     rule above still opens the whole sentence, and the title carries it
+     regardless. The clamp sits on the caption, not on the sentence span:
+     clamping the span made it a block, so the id/by row and the two clamped
+     rows stacked into three lines (47.6px) and no caption ever fitted.
+     The quiet layer&#x27;s own rules outrank this one, so a one-line card at 800
+     stays one line. */
+  .cap--2 {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; line-clamp: 2;
+    white-space: normal; overflow: hidden;
+  }
+  .cap--2 .txt { white-space: normal; }
+  /* Measurement state: fitCaptions() needs the sentence&#x27;s wrapped height, and
+     only a wrapping box reports it (a nowrap line always measures one line).
+     Identical to the hover ticket, so what is measured is what is shown. */
+  .cap--measure {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 999; line-clamp: 999;
+    white-space: normal; overflow: hidden; margin-top: 0;
+  }
+  .cap--measure .txt { white-space: normal; }
+  /* Measured in the state the reveal will actually be in. At 800 the note
+     measured four lines while the hover ticket showed five: the byline is
+     display:none at rest and reappears on hover, so a measurement taken
+     without it undercounts by exactly the tokens that push the last line over.
+     &quot;r1 · LLM · &quot; costs 34px of a 118px column — a quarter of a line. */
+  .cap--measure .id, .cap--measure .by,
+  body:not(.editing) .cap--measure .id,
+  body:not(.editing) .cap--measure .by { display: inline; }
+
+  .annot { position: absolute; overflow: visible; pointer-events: none; }
+  .annot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* stroke widths are screen pixels: at 70% a 2-unit line was 1.4 px of grey on
+     a photograph and read as nothing at all (--k cancels the camera) */
+  .annot .shape {
+    fill: none; stroke: var(--ink); stroke-width: calc(2.4px * var(--k, 1));
+    stroke-linejoin: round; stroke-linecap: round;
+    stroke-dasharray: calc(9px * var(--k, 1)) calc(6px * var(--k, 1));
+  }
+  /* two-tone, so a mark reads on any image: a light halo carries the contrast
+     when the picture is dark, the dark line carries it when the picture is light */
+  .annot .halo {
+    fill: none; stroke: var(--paper); stroke-width: calc(7px * var(--k, 1));
+    stroke-linejoin: round; stroke-linecap: round; opacity: .9;
+  }
+  .annot .tag {
+    position: absolute; transform: translate(0, -100%);
+    font: 500 clamp(8px, 0.92cqw, 12px)/1.35 var(--sans); color: var(--bg); background: var(--hi);
+    padding: 2px 6px; border-radius: 5px; white-space: normal; max-width: 62%;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+    overflow: hidden;
+  }
+
+  /* At 31% the group&#x27;s 24 board px of headroom is 7 screen px and the label is
+     11px of type: it cannot sit above its first card without printing half the
+     word behind the artwork (measured at 800x513 — label 67.9..78.9, card top
+     73.0, 6px of the name under the image). The dashed frame still says where a
+     group begins, so the name stands down until the padding can hold it. */
+  body.lod-far .group &gt; .label { display: none; }
+  /* What stands in for it: the first card of each group names the group in its
+     own caption, where the type is screen-sized and the line already exists.
+     Nine ungrouped captions was the cost of dropping the label; one name per
+     column is the cheapest way to give the grid its three headings back. */
+  .cap .gn { display: none; }
+  body.lod-far .cap .gn {
+    display: inline; margin-right: .9ch;
+    font: 600 calc(9.5px * var(--k, 1)) var(--mono);
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink); opacity: .7;
+  }
+  body.lod-far .cap .gn::after { content: &quot;\00b7&quot;; margin-left: .5ch; opacity: .55; }
+  .group { position: absolute; border: 1px dashed var(--line); border-radius: 16px; pointer-events: none; }
+  .group &gt; .label {
+    /* Inside the frame, not on its edge. At top:-0.78em the label straddled the
+       group&#x27;s border and the sheet&#x27;s top edge: measured top 61.1 against #world
+       64.0 (editor, 1440) and 76.6 vs 80.0 (viewer, 1180), so the upper third of
+       every column name was printed on the grey desk and read as sliced off.
+       The group&#x27;s top is already 24 board px above its first card, so 6px in
+       leaves the label 7px clear of the artwork with no desk under it. */
+    position: absolute; top: 6px; left: 14px; padding: 0; background: none;
+    /* screen-space like the captions: at 72% a cqw-sized label rendered at
+       7.6px, which is a smudge, not a group name */
+    font: 600 calc(9.5px * var(--k, 1)) var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--ink); opacity: .7;
+  }
+
+  #wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .wire { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: .34; }
+  .wire-head { fill: var(--ink); opacity: .5; }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 9;
+    display: flex; flex-wrap: wrap; gap: 3px 14px; align-items: baseline;
+    padding: 14px 18px 24px;
+    /* Opaque behind the text row, fading only below it: a 95%-alpha top let a
+       caption scrolled under the header print through the h1. The 44px stop is
+       past the 33px baseline of the 16px title, so no glyph ever sits on the
+       fade; the blur takes the edge off whatever slides under the fade. */
+    /* The colour, not just the gradient: an element whose background-color is
+       transparent lets anything painted beneath it be read as &quot;on top of the
+       title&quot; — the gradient&#x27;s opaque stops already hide a scrolled caption,
+       and now the box itself is opaque over its whole 56px so no measurement
+       (or eye) can find a card sharing the title&#x27;s rows. */
+    background-color: var(--bg);
+    background-image: linear-gradient(var(--bg) 0 44px, var(--bg-fade) 44px, transparent 100%);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    /* auto, not none: the bar is fully opaque over its whole 56px, so a card
+       hidden behind it was still hoverable and draggable through it — the
+       pointer revealed a caption for a card nobody could see, and a drag
+       started in the title bar moved the board. An opaque surface has to be
+       solid to the pointer as well as to the eye. #nav is a sibling of the
+       header, so its own controls keep their hits. */
+    pointer-events: auto;
+  }
+  /* The bar is opaque over its own 56px, so its internal gradient stops dead at
+     the box&#x27;s bottom edge and the art under it was cut on a straight line
+     (measured: 233 at y=55, art at y=57). The fade has to live *outside* the
+     box: 10px of the desk colour thinning over whatever scrolls under it,
+     pointer-transparent so it masks nothing but the cut. */
+  header::after {
+    content: &quot;&quot;; position: absolute; left: 0; right: 0; top: 100%; height: 10px;
+    background: linear-gradient(var(--bg-fade), transparent); pointer-events: none;
+  }
+  /* The document title, not a label: at 13px it was 1.13× its own 11.5px
+     captions, so the page had no first rank. 16/620 puts it at 1.39× and the
+     mono kicker beside it (&#x27;board&#x27;) stays a quiet second voice. */
+  header h1 { margin: 0; font-size: 16px; font-weight: 620; letter-spacing: -.012em; }
+  /* Title and scope shared one ink, so a 6px size step carried the whole
+     hierarchy. Three inks now: title #171717, scope mid, author --dim. */
+  header .scope { font: 500 10px var(--mono); color: #3f3f3f; letter-spacing: .06em; }
+  header .who { margin-left: auto; font: 500 10px var(--mono); color: var(--dim); display: flex; gap: 12px; }
+  /* The board&#x27;s palette is content, so it lives in the brief, not in the chrome. */
+  #brief .swatches { display: flex; gap: 4px; align-items: center; margin: 9px 0 0; }
+  #brief .swatches i { width: 14px; height: 14px; border-radius: 3px; display: block; border: 1px solid var(--line); }
+
+  @media (max-width: 620px) {
+    header { gap: 2px 10px; padding: 10px 12px 20px; }
+    header h1 { font-size: 13px; }
+    header .scope, header .who { font-size: 9px; }
+    header .who { gap: 9px; }
+  }
+
+  /* No script: the brief is a details element, so it still opens. */
+  #brief {
+    position: absolute; left: 18px; bottom: 16px; z-index: 6; max-width: min(360px, 60%);
+    font: 500 10px var(--mono);
+    /* anchored to the bottom, so the panel must be bounded too, or a long brief
+       grows upward past y=0 on a short window and its own text becomes
+       unreachable: 66px of dock + a margin is the floor */
+    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
+  }
+  /* one scroll container, not two: the whole panel scrolls and the summary stays
+     pinned, so the panel can never grow past the window it is anchored to */
+  #brief[open] { overflow: auto; overscroll-behavior: contain; }
+  /* the cut edge has to look cut: fade the last 26px while more text is below */
+  #brief[open].scrolls {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  }
+  #brief[open] &gt; summary { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+  #brief[open] &gt; pre { max-height: none; overflow: visible; }
+  #brief[open] .brief-edit textarea { max-height: 26vh; }
+  #brief &gt; summary {
+    list-style: none; cursor: pointer; display: inline-block;
+    background: var(--chip); border: 1px solid var(--line); border-radius: 7px;
+    padding: 6px 10px; color: var(--ink); letter-spacing: .04em;
+  }
+  #brief &gt; summary::-webkit-details-marker { display: none; }
+  /* with script the nav&#x27;s brief button is the closed-state door; a floating
+     summary pill would be a second control competing for the same edge */
+  body.js #brief:not([open]) &gt; summary { display: none; }
+  #brief[open] &gt; summary { border-color: var(--ink); }
+  #brief pre {
+    margin: 8px 0 0; padding: 14px; overflow: auto;
+    /* the panel is bottom-anchored: bound it to the viewport or its top lands
+       above y=0 on a short window and the summary becomes unreachable */
+    max-height: min(46vh, calc(100vh - 130px));
+    max-height: min(46vh, calc(100dvh - 130px));
+    background: var(--chip-solid); border: 1px solid var(--line); border-radius: 9px;
+    font: 400 10.5px/1.6 var(--mono); white-space: pre-wrap; color: var(--ink);
+  }
+
+  body.js #stage { display: block; padding: 0; cursor: grab; }
+  body.js #stage.dragging { cursor: grabbing; }
+  body.js #world { position: absolute; left: 0; top: 0; width: var(--wd); height: var(--wh); }
+  #nav { display: none; position: absolute; right: 18px; bottom: 16px; z-index: 6; gap: 6px; font: 500 11px var(--mono); align-items: center; }
+  body.js #nav { display: flex; }
+  #nav .navgrp { display: flex; gap: 6px; align-items: center; }
+  /* The two zoom-mode buttons are a state, not two commands: without a
+     pressed face the bar read &quot;fit 100% 100%&quot; at actual size and neither
+     button said which mode you were in. */
+  #nav button[aria-pressed=&quot;true&quot;] {
+    background: var(--ink); color: var(--bg); border-color: var(--ink);
+  }
+  /* [actions | state]: the separator and the flat, dimmed readout are what tell
+     a reader &quot;72%&quot; is not a third button beside fit and 100% */
+  #nav .navsep { width: 1px; height: 18px; background: var(--line); }
+  #nav button {
+    background: var(--chip); color: var(--ink); border: 1px solid var(--line);
+    padding: 6px 10px; border-radius: 7px; cursor: pointer; font: inherit;
+  }
+  #nav button:hover { border-color: var(--ink); }
+  /* &quot;fit 1:1 100%&quot;: the readout sat between two buttons looking like a third,
+     and at actual size it read &quot;1:1 100%&quot; — two percentages side by side with
+     nothing saying which was pressable. The micro-label names it. */
+  #nav .zoom {
+    display: inline-flex; align-items: baseline; gap: 5px;
+    padding: 6px 4px; color: var(--dim); min-width: 62px; justify-content: center;
+    border: 0; background: transparent; cursor: default;
+    font-variant-numeric: tabular-nums;
+  }
+  #nav .zoom .zl {
+    font-style: normal; font-size: 8.5px; letter-spacing: .1em;
+    text-transform: uppercase; opacity: .78;
+  }
+  #nav .zoom .zv { font-weight: 600; opacity: .92; }
+
+
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body data-board=&quot;invitation&quot; data-mode=&quot;static&quot;&gt;
+&lt;div id=&quot;stage&quot;&gt;
+  &lt;div id=&quot;world&quot; style=&quot;aspect-ratio:1352.0000 / 656.0000&quot;&gt;
+    &lt;div class=&quot;grid&quot;&gt;&lt;/div&gt;
+    
+    
+    &lt;div class=&quot;ref k-text&quot; style=&quot;left:1.9231%;top:4.5732%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r1&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r1 · human · form&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;one sheet, nothing to scroll&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-color&quot; style=&quot;background:#F6F1E7;left:34.4675%;top:4.5732%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r2&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r2 · human · ground&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;hex on-ink&quot;&gt;#F6F1E7&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cap&quot; style=&quot;top:calc(100% + calc(3px * var(--k, 1)))&quot; title=&quot;r2 · human · warm paper, not white&quot;&gt;&lt;span class=&quot;id&quot;&gt;r2&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;span class=&quot;txt&quot;&gt;warm paper, not white&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-text&quot; style=&quot;left:67.0118%;top:4.5732%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r3&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r3 · llm · type&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;no script, no gold&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;llm&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-color&quot; style=&quot;background:#9E3B2E;left:1.9231%;top:50.3049%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r4&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r4 · human · accent&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;hex on-paper&quot;&gt;#9E3B2E&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cap&quot; style=&quot;top:calc(100% + calc(3px * var(--k, 1)))&quot; title=&quot;r4 · human · the red of an envelope liner&quot;&gt;&lt;span class=&quot;id&quot;&gt;r4&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;span class=&quot;txt&quot;&gt;the red of an envelope liner&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-text&quot; style=&quot;left:34.4675%;top:50.3049%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r5&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r5 · llm · copy&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;date, place, by when: plain words&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;llm&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-text&quot; style=&quot;left:67.0118%;top:50.3049%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r6&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r6 · human · anti&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;not: foil, confetti, clip-art&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    
+    
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;header&gt;
+  &lt;h1&gt;Seventy-Five — a dinner invitation&lt;/h1&gt;
+  
+&lt;/header&gt;
+
+&lt;nav id=&quot;nav&quot;&gt;
+  &lt;div class=&quot;navgrp&quot;&gt;
+    &lt;button data-act=&quot;fit&quot; aria-pressed=&quot;false&quot;&gt;fit&lt;/button&gt;
+    &lt;button data-act=&quot;one&quot; aria-pressed=&quot;false&quot;&gt;1:1&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;span class=&quot;navsep&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+  &lt;div class=&quot;navgrp&quot;&gt;
+    &lt;span class=&quot;zoom&quot; role=&quot;status&quot; aria-live=&quot;polite&quot; aria-label=&quot;Zoom&quot;&gt;&lt;i class=&quot;zl&quot; aria-hidden=&quot;true&quot;&gt;zoom&lt;/i&gt;&lt;b class=&quot;zv&quot;&gt;100%&lt;/b&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;span class=&quot;navsep&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+  &lt;div class=&quot;navgrp&quot;&gt;
+    &lt;button data-act=&quot;theme&quot; title=&quot;light / dark greys (d)&quot;&gt;light&lt;/button&gt;
+    &lt;button data-act=&quot;brief&quot;&gt;brief&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/nav&gt;
+
+&lt;details id=&quot;brief&quot;&gt;
+  &lt;summary&gt;brief &amp;mdash; what to build&lt;/summary&gt;
+  &lt;pre&gt;# Seventy-Five — a dinner invitation
+intent: an invitation she is proud to send, not a party template
+
+references (6):
+- r1 [text] one sheet, nothing to scroll #form
+- r2 [color] warm paper, not white #ground
+- r3 [text] no script, no gold #type
+- r4 [color] the red of an envelope liner #accent
+- r5 [text] date, place, by when: plain words #copy
+- r6 [text] not: foil, confetti, clip-art #anti
+&lt;/pre&gt;
+  &lt;div class=&quot;swatches&quot; title=&quot;board palette&quot;&gt;&lt;/div&gt;
+&lt;/details&gt;
+
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></div></figure>
+  <figure><figcaption>After · feat/warmer-paper</figcaption><div class="frame"><iframe srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Seventy-Five — a dinner invitation · moodboard&lt;/title&gt;
+&lt;meta name=&quot;description&quot; content=&quot;A moodboard: pictures and the words that hold them together. Read-only view.&quot;&gt;
+&lt;style&gt;
+  :root { --aspect:2.0610;--wd:1352px;--wh:656px; }
+
+  /* Chrome is deliberately colourless: every value here has zero chroma, so a
+     board is judged against the work and never against the interface. Saturation
+     belongs in the artefacts. Light is the default because reference imagery is
+     usually judged on paper, not on black. */
+  :root {
+    --bg: #e9e9e9; --paper: #f4f4f4; --ink: #171717; --dim: #5f5f5f;
+    --line: #d6d6d6; --card: #fbfbfb;
+    --hi: #171717; --accent: var(--hi);
+    --grid-dot: #00000014; --chip: #ffffffdd; --chip-solid: #ffffff;
+    --bg-fade: #e9e9e9f2; --shade: #00000012;
+    /* The modal scrim belongs to the theme: a fixed white veil turned the
+       dark board into a white screen (1,440/1,440 sampled pixels above 200
+       luminance over a #101010 page). Equal channels keep it achromatic. */
+    --veil: #fffffff9;
+    --sans: &quot;Inter Tight&quot;, Inter, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  html[data-theme=&quot;dark&quot;] {
+    --bg: #101010; --paper: #1b1b1b; --ink: #ededed; --dim: #8a8a8a;
+    --line: #2b2b2b; --card: #232323;
+    --hi: #ededed; --accent: var(--hi);
+    --grid-dot: #ffffff12; --chip: #1c1c1cee; --chip-solid: #1c1c1c;
+    --bg-fade: #101010f2; --shade: #00000055;
+    --veil: #0d0d0df9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+
+  /* The artboard fits the container by CSS alone: fixed aspect ratio, width
+     capped by both axes. No script is needed to see the whole board. */
+  #stage {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    touch-action: none; overscroll-behavior: none;
+    padding: 62px clamp(10px, 3vmin, 40px) clamp(10px, 3vmin, 34px);
+    overflow: hidden;
+  }
+  #world {
+    position: relative; width: min(100%, calc((100vh - 130px) * var(--aspect)));
+    background: var(--paper);
+    /* Paper on desk is a 1.06:1 step (rgb 244 on 233) with no border, so at 800
+       the sheet&#x27;s left edge could not be seen at all. One hairline, scaled by
+       --k so it stays 1 *screen* px at every zoom, defines the edge without
+       turning the sheet into a card. */
+    outline: calc(1px * var(--k, 1)) solid rgb(0 0 0 / 14%);
+    container-type: inline-size;
+    transform-origin: 0 0;
+  }
+  /* Caption strip: captions hang below the last row&#x27;s frame, so the sheet itself
+     extends far enough to hold them. Without it the last row&#x27;s second line sat
+     20.8px below the paper, on the grey surround, cut by the sheet&#x27;s edge.
+     The strip lives inside #world, which the fit scales by 1/--k, so its
+     height has to be multiplied by --k to stay 46 screen px (dividing was the
+     wrong direction: at 800 it rendered 14.2px and the last row&#x27;s note hung
+     23.6px past the paper onto the desk). Same rule as the annotation strokes. */
+  #world::after {
+    /* The strip is part of the sheet, so the sheet&#x27;s edge has to travel with
+       it: the outline is drawn on #world&#x27;s box, which ends where the art does,
+       and a hairline 46px above the strip&#x27;s own bottom edge read as the sheet
+       ending and the last caption hanging off it in the margin. The strip now
+       starts 1px above the box&#x27;s bottom edge (painting over that hairline —
+       descendants paint after their parent&#x27;s outline) and carries the three
+       missing sides itself, so one rectangle encloses art and captions. */
+    /* The strip&#x27;s edge is an outline on the same box edges as #world&#x27;s, so
+       Chrome snaps both to the same device column and the silhouette is one
+       rectangle: art hairline and apron hairline render at 210/209 rather than
+       the 210/224 step a border produced (a border is antialiased across two
+       columns, an outline is snapped to one). */
+    content: &quot;&quot;; position: absolute; left: 0; right: 0;
+    top: calc(100% - 1px * var(--k, 1));
+    /* 47 covered the plates&#x27; last row but not the taller text card that shares
+       it: its note ran 3px past the strip. One number owns this: CAPTION_BAND
+       in the script, which reserves the same height in the fit and lets a
+       second line through only while it still lands here. */
+    height: calc(56px * var(--k, 1));
+    box-sizing: border-box;
+    background: var(--paper);
+    /* Outline, not border: Chrome snaps outlines to the device grid and
+       antialiases borders, so a border here rendered at 224 right next to the
+       sheet&#x27;s own 210 hairline — a 6% step exactly where the art ends (pixel
+       column x=183, 800x513: 210 at y=386, 224 at y=415). Same mechanism, same
+       snapped column, one continuous edge. The outline&#x27;s top side is clipped
+       away because it would draw a line across the sheet one pixel above the
+       seam; the box&#x27;s own background starts at that clip, so the two papers
+       meet without a gap. */
+    outline: calc(1px * var(--k, 1)) solid rgb(0 0 0 / 14%);
+    clip-path: polygon(-6px 0, calc(100% + 6px) 0, calc(100% + 6px) calc(100% + 6px), -6px calc(100% + 6px));
+    border-radius: 0 0 2px 2px;
+  }
+  /* With no cards there is nothing for the apron to hold: it is blank paper
+     under a welcome block, and it pushed that block 34.8px above the sheet&#x27;s
+     optical centre (paper 64..440, block centre 217.2 against 252). */
+  body:not(:has(.ref)) #world::after { display: none; }
+  .grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .ref { position: absolute; z-index: 1; }
+  /* A card is a tab stop in the read-only board: the note is the content, and
+     a hover-only reveal left every keyboard user with the clipped line. The
+     ring is suppressed for pointer focus and shown for keyboard focus. */
+  .ref:focus { outline: none; }
+  .ref:focus-visible {
+    outline: calc(2px * var(--k, 1)) solid var(--ink);
+    outline-offset: calc(3px * var(--k, 1));
+    border-radius: 12px;
+  }
+  .ref .frame {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    border-radius: 10px; background: var(--card); border: 1px solid var(--line);
+  }
+  .ref img { width: 100%; height: 100%; object-fit: contain; display: block;
+    background: var(--card); -webkit-user-drag: none; user-select: none; }
+  /* A card that was just pasted or dropped gets a short grey outline so the
+     person can see where it landed without the board flashing a colour. */
+  .ref.fresh .frame {
+    box-shadow: 0 0 0 2px var(--ink), 0 18px 40px -18px #00000066;
+    transition: box-shadow .25s ease;
+  }
+  .ref.missing .frame {
+    display: grid; place-items: center; color: var(--dim); padding: 10px; text-align: center;
+    font: 500 clamp(8px, 0.9cqw, 12px)/1.4 var(--mono); word-break: break-all;
+  }
+  .ref.k-text .frame {
+    background: transparent; border: 0; display: flex; align-items: center;
+    font-size: clamp(11px, 2.4cqw, 34px); line-height: 1.22;
+    letter-spacing: -.02em; font-weight: 620;
+  }
+  /* The signature is a credit line, not the last words of the sentence: an
+     inline span made &quot;not a widget you dismiss&quot; run straight into the signature. */
+  .ref.k-text .q { display: block; }
+  .ref.k-text .by {
+    display: block; margin-top: calc(10px * var(--k, 1)); text-align: left;
+    font: 500 calc(9.5px * var(--k, 1))/1 var(--mono);
+    text-transform: uppercase; letter-spacing: .14em; opacity: .45;
+  }
+  .ref.k-color .frame {
+    /* the colour rides on .ref&#x27;s inline style; the frame paints the card, so it
+       has to inherit it or a swatch renders as a blank white card */
+    background: inherit; border-color: transparent;
+  }
+  .ref.k-color { container-type: inline-size; }
+  .ref.k-color .hex {
+    position: absolute; left: 7%; bottom: 6%;
+    font: 500 clamp(9px, 3.4cqw, 16px)/1 var(--mono);
+    letter-spacing: .06em; text-transform: uppercase;
+    color: #fff;
+  }
+  /* whichever ink wins on contrast, decided at build time — difference blending
+     through a mid-tone eats half the glyphs. Plain black and white, because the
+     chrome contract is &quot;no tinted literals&quot;: the swatch supplies the colour. */
+  .ref.k-color .hex.on-ink { color: #000; }
+  /* A URL reference is a page, not a picture. Painted as an empty frame it
+     reads as an image that failed to load; given its own type it reads as a
+     card someone chose. Type scales with the card, not the board. */
+  .ref.k-url { container-type: inline-size; }
+  .ref.k-url .frame { padding: 8% 7%; display: grid; grid-template-rows: auto 1fr auto; }
+  .ref.k-url .lk {
+    font: 500 clamp(7px, 1.9cqw, 11px)/1 var(--mono); letter-spacing: .16em;
+    text-transform: uppercase; color: var(--dim);
+  }
+  .ref.k-url .host {
+    font: 600 clamp(12px, 5.4cqw, 34px)/1.02 var(--sans); letter-spacing: -.02em;
+    align-self: center; word-break: break-word; text-wrap: balance;
+  }
+  .ref.k-url .host em {
+    display: block; font: 400 clamp(8px, 2.2cqw, 12px)/1.45 var(--mono);
+    font-style: normal; color: var(--dim); letter-spacing: .02em; margin-top: .55em;
+  }
+  .ref.k-url .note {
+    font: 400 clamp(9px, 2.45cqw, 13px)/1.5 var(--sans); color: var(--ink);
+    border-top: 1px solid var(--line); padding-top: .7em; max-width: 46ch;
+  }
+  .ref.k-url .go {
+    position: absolute; right: 6%; bottom: 6%;
+    font: 500 clamp(7px, 1.9cqw, 11px)/1 var(--mono); color: var(--dim);
+  }
+
+  /* Captions are read at any zoom, so they are sized in *screen* pixels:
+     --k is 1/camera-scale (set by both cameras), which cancels the world
+     transform. At 36% the board used to go mute (display:none); now the words
+     stay 11.5 px. */
+  .cap {
+    position: absolute; left: 0; right: 0;
+    /* 1.30, not 1.38: at 800 the resting line was 15.50px tall in a 23.67px
+       gutter anchored 6px below its plate, so its box ended 0.07px above the
+       next row&#x27;s artwork and the name read as a label glued to the picture
+       below. 5px + 1.30 leaves 3.7px of air under every resting caption. */
+    font: 500 calc(12.5px * var(--k, 1))/1.3 var(--sans); color: var(--dim);
+    /* one line, always: a caption that grows to two lines changes the height of
+       the card it belongs to and knocks the grid out of rhythm. The sentence
+       ends in an ellipsis and comes back whole on hover or focus. The paper
+       background keeps a group frame from being drawn through the words. */
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: var(--paper);
+  }
+  .ref:hover .cap, .ref:focus-within .cap {
+    /* The whole note, at whatever height this note actually needs. A fixed
+       three-line clamp dropped the end of every long sentence at 800, where a
+       420x320 card is 129 px wide and its note runs to four lines; the row
+       gutter there is 19 px, so a downward reveal always lands on the row
+       below. fitCaptions() writes --capopen from the node&#x27;s own wrap count, so
+       the clamp matches the sentence instead of a guess. */
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--capopen, 4); line-clamp: var(--capopen, 4);
+    white-space: normal; overflow: hidden;
+    /* Upward by exactly the lines it adds, so the ticket&#x27;s bottom edge stays
+       where the resting line was: the reveal opens inside its own card and
+       never covers a neighbour. An auto top plus a bottom offset collapsed
+       the clamp in Chrome, so the static position remains the anchor. */
+    margin-top: calc(-1lh * var(--caplift, calc(var(--capopen, 4) - 1)));
+    background: var(--paper); z-index: 6;
+    /* The 4px paper ring separates the ticket from whatever it lands on; the
+       drop shadow underneath says which surface is on top. Without it, an
+       opaque caption sitting over the artwork below read as one merged block
+       rather than a sheet laid on the picture. */
+    box-shadow: 0 0 0 4px var(--paper), 0 8px 22px rgba(0, 0, 0, .16);
+    border-radius: 3px;
+  }
+  /* The caption lives inside the plate&#x27;s own stacking context, so raising the
+     caption alone leaves it under the next row: at 800 a hovered sentence was
+     63.5px tall with 48.8px of it painted behind the card below. The plate has
+     to come forward with it. */
+  .ref:hover, .ref:focus-within { z-index: 8; }
+  /* The viewer&#x27;s plates are tab stops (tabindex=0) but drew no ring at all, so
+     a keyboard user&#x27;s only cue was a note expanding somewhere above the card
+     they had actually reached. 2px in screen px (--k is the reciprocal of the
+     camera scale), so the ring holds at every fit. */
+  .ref:focus-visible {
+    outline: calc(2px * var(--k, 1)) solid var(--ink);
+    outline-offset: calc(2px * var(--k, 1));
+    border-radius: calc(2px * var(--k, 1));
+  }
+  /* The id and the attribution are machine tokens; set flush against the note
+     they read as one run-on word (&quot;r1LLM near-black walls…&quot;). A middot after
+     each keeps the sentence starting as a sentence. */
+  .cap .id, .cap .by { display: inline; }
+  .cap .id::after, .cap .by::after { content: &quot;\00b7&quot;; margin: 0 .5ch; font-weight: 400; }
+  /* Below ~900px the plate used to show its attribution alone, so a finished
+     board read as pictures plus &quot;r1 LLM&quot; tags. One ellipsised line of the real
+     sentence beats no sentence; fitCaptions demotes it if it will not clear. */
+  .cap .id { font: 600 calc(10.5px * var(--k, 1)) var(--mono); color: var(--ink); letter-spacing: .06em; }
+  /* The ref id is an editing handle, not a fact about the picture: on the
+     read-only board &quot;r4 . matte oak grain&quot; reads as a run-on word with a
+     machine key glued to the front. The attribution stays, the key goes. */
+  body:not(.editing) .cap .id { display: none; }
+  /* Same argument for the credit: on a 129px line at 800 &quot;LLM . &quot; spent a
+     third of the words on a stamp the reader cannot act on, so the note gets
+     the line and the attribution waits for the hover (and the title carries
+     it either way). */
+  body:not(.editing) .cap .by { display: none; }
+  body:not(.editing) .ref:hover .cap .id, body:not(.editing) .ref:hover .cap .by,
+  body:not(.editing) .ref:focus-within .cap .id, body:not(.editing) .ref:focus-within .cap .by { display: inline; }
+  .cap .by {
+    font: 500 calc(9.5px * var(--k, 1)) var(--mono); text-transform: uppercase;
+    letter-spacing: .08em; color: var(--dim);
+  }
+  .cap .txt { display: inline; white-space: nowrap; }
+  .ref:hover .cap .txt, .ref:focus-within .cap .txt { white-space: normal; }
+  /* A note may take a second line, but only where the script measured that the
+     taller caption still clears every card and every edge of the sheet: the
+     editor clipped six of eight notes mid-word at 1100 without it. The hover
+     rule above still opens the whole sentence, and the title carries it
+     regardless. The clamp sits on the caption, not on the sentence span:
+     clamping the span made it a block, so the id/by row and the two clamped
+     rows stacked into three lines (47.6px) and no caption ever fitted.
+     The quiet layer&#x27;s own rules outrank this one, so a one-line card at 800
+     stays one line. */
+  .cap--2 {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; line-clamp: 2;
+    white-space: normal; overflow: hidden;
+  }
+  .cap--2 .txt { white-space: normal; }
+  /* Measurement state: fitCaptions() needs the sentence&#x27;s wrapped height, and
+     only a wrapping box reports it (a nowrap line always measures one line).
+     Identical to the hover ticket, so what is measured is what is shown. */
+  .cap--measure {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 999; line-clamp: 999;
+    white-space: normal; overflow: hidden; margin-top: 0;
+  }
+  .cap--measure .txt { white-space: normal; }
+  /* Measured in the state the reveal will actually be in. At 800 the note
+     measured four lines while the hover ticket showed five: the byline is
+     display:none at rest and reappears on hover, so a measurement taken
+     without it undercounts by exactly the tokens that push the last line over.
+     &quot;r1 · LLM · &quot; costs 34px of a 118px column — a quarter of a line. */
+  .cap--measure .id, .cap--measure .by,
+  body:not(.editing) .cap--measure .id,
+  body:not(.editing) .cap--measure .by { display: inline; }
+
+  .annot { position: absolute; overflow: visible; pointer-events: none; }
+  .annot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* stroke widths are screen pixels: at 70% a 2-unit line was 1.4 px of grey on
+     a photograph and read as nothing at all (--k cancels the camera) */
+  .annot .shape {
+    fill: none; stroke: var(--ink); stroke-width: calc(2.4px * var(--k, 1));
+    stroke-linejoin: round; stroke-linecap: round;
+    stroke-dasharray: calc(9px * var(--k, 1)) calc(6px * var(--k, 1));
+  }
+  /* two-tone, so a mark reads on any image: a light halo carries the contrast
+     when the picture is dark, the dark line carries it when the picture is light */
+  .annot .halo {
+    fill: none; stroke: var(--paper); stroke-width: calc(7px * var(--k, 1));
+    stroke-linejoin: round; stroke-linecap: round; opacity: .9;
+  }
+  .annot .tag {
+    position: absolute; transform: translate(0, -100%);
+    font: 500 clamp(8px, 0.92cqw, 12px)/1.35 var(--sans); color: var(--bg); background: var(--hi);
+    padding: 2px 6px; border-radius: 5px; white-space: normal; max-width: 62%;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+    overflow: hidden;
+  }
+
+  /* At 31% the group&#x27;s 24 board px of headroom is 7 screen px and the label is
+     11px of type: it cannot sit above its first card without printing half the
+     word behind the artwork (measured at 800x513 — label 67.9..78.9, card top
+     73.0, 6px of the name under the image). The dashed frame still says where a
+     group begins, so the name stands down until the padding can hold it. */
+  body.lod-far .group &gt; .label { display: none; }
+  /* What stands in for it: the first card of each group names the group in its
+     own caption, where the type is screen-sized and the line already exists.
+     Nine ungrouped captions was the cost of dropping the label; one name per
+     column is the cheapest way to give the grid its three headings back. */
+  .cap .gn { display: none; }
+  body.lod-far .cap .gn {
+    display: inline; margin-right: .9ch;
+    font: 600 calc(9.5px * var(--k, 1)) var(--mono);
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink); opacity: .7;
+  }
+  body.lod-far .cap .gn::after { content: &quot;\00b7&quot;; margin-left: .5ch; opacity: .55; }
+  .group { position: absolute; border: 1px dashed var(--line); border-radius: 16px; pointer-events: none; }
+  .group &gt; .label {
+    /* Inside the frame, not on its edge. At top:-0.78em the label straddled the
+       group&#x27;s border and the sheet&#x27;s top edge: measured top 61.1 against #world
+       64.0 (editor, 1440) and 76.6 vs 80.0 (viewer, 1180), so the upper third of
+       every column name was printed on the grey desk and read as sliced off.
+       The group&#x27;s top is already 24 board px above its first card, so 6px in
+       leaves the label 7px clear of the artwork with no desk under it. */
+    position: absolute; top: 6px; left: 14px; padding: 0; background: none;
+    /* screen-space like the captions: at 72% a cqw-sized label rendered at
+       7.6px, which is a smudge, not a group name */
+    font: 600 calc(9.5px * var(--k, 1)) var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--ink); opacity: .7;
+  }
+
+  #wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .wire { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: .34; }
+  .wire-head { fill: var(--ink); opacity: .5; }
+
+  header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 9;
+    display: flex; flex-wrap: wrap; gap: 3px 14px; align-items: baseline;
+    padding: 14px 18px 24px;
+    /* Opaque behind the text row, fading only below it: a 95%-alpha top let a
+       caption scrolled under the header print through the h1. The 44px stop is
+       past the 33px baseline of the 16px title, so no glyph ever sits on the
+       fade; the blur takes the edge off whatever slides under the fade. */
+    /* The colour, not just the gradient: an element whose background-color is
+       transparent lets anything painted beneath it be read as &quot;on top of the
+       title&quot; — the gradient&#x27;s opaque stops already hide a scrolled caption,
+       and now the box itself is opaque over its whole 56px so no measurement
+       (or eye) can find a card sharing the title&#x27;s rows. */
+    background-color: var(--bg);
+    background-image: linear-gradient(var(--bg) 0 44px, var(--bg-fade) 44px, transparent 100%);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    /* auto, not none: the bar is fully opaque over its whole 56px, so a card
+       hidden behind it was still hoverable and draggable through it — the
+       pointer revealed a caption for a card nobody could see, and a drag
+       started in the title bar moved the board. An opaque surface has to be
+       solid to the pointer as well as to the eye. #nav is a sibling of the
+       header, so its own controls keep their hits. */
+    pointer-events: auto;
+  }
+  /* The bar is opaque over its own 56px, so its internal gradient stops dead at
+     the box&#x27;s bottom edge and the art under it was cut on a straight line
+     (measured: 233 at y=55, art at y=57). The fade has to live *outside* the
+     box: 10px of the desk colour thinning over whatever scrolls under it,
+     pointer-transparent so it masks nothing but the cut. */
+  header::after {
+    content: &quot;&quot;; position: absolute; left: 0; right: 0; top: 100%; height: 10px;
+    background: linear-gradient(var(--bg-fade), transparent); pointer-events: none;
+  }
+  /* The document title, not a label: at 13px it was 1.13× its own 11.5px
+     captions, so the page had no first rank. 16/620 puts it at 1.39× and the
+     mono kicker beside it (&#x27;board&#x27;) stays a quiet second voice. */
+  header h1 { margin: 0; font-size: 16px; font-weight: 620; letter-spacing: -.012em; }
+  /* Title and scope shared one ink, so a 6px size step carried the whole
+     hierarchy. Three inks now: title #171717, scope mid, author --dim. */
+  header .scope { font: 500 10px var(--mono); color: #3f3f3f; letter-spacing: .06em; }
+  header .who { margin-left: auto; font: 500 10px var(--mono); color: var(--dim); display: flex; gap: 12px; }
+  /* The board&#x27;s palette is content, so it lives in the brief, not in the chrome. */
+  #brief .swatches { display: flex; gap: 4px; align-items: center; margin: 9px 0 0; }
+  #brief .swatches i { width: 14px; height: 14px; border-radius: 3px; display: block; border: 1px solid var(--line); }
+
+  @media (max-width: 620px) {
+    header { gap: 2px 10px; padding: 10px 12px 20px; }
+    header h1 { font-size: 13px; }
+    header .scope, header .who { font-size: 9px; }
+    header .who { gap: 9px; }
+  }
+
+  /* No script: the brief is a details element, so it still opens. */
+  #brief {
+    position: absolute; left: 18px; bottom: 16px; z-index: 6; max-width: min(360px, 60%);
+    font: 500 10px var(--mono);
+    /* anchored to the bottom, so the panel must be bounded too, or a long brief
+       grows upward past y=0 on a short window and its own text becomes
+       unreachable: 66px of dock + a margin is the floor */
+    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
+  }
+  /* one scroll container, not two: the whole panel scrolls and the summary stays
+     pinned, so the panel can never grow past the window it is anchored to */
+  #brief[open] { overflow: auto; overscroll-behavior: contain; }
+  /* the cut edge has to look cut: fade the last 26px while more text is below */
+  #brief[open].scrolls {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  }
+  #brief[open] &gt; summary { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+  #brief[open] &gt; pre { max-height: none; overflow: visible; }
+  #brief[open] .brief-edit textarea { max-height: 26vh; }
+  #brief &gt; summary {
+    list-style: none; cursor: pointer; display: inline-block;
+    background: var(--chip); border: 1px solid var(--line); border-radius: 7px;
+    padding: 6px 10px; color: var(--ink); letter-spacing: .04em;
+  }
+  #brief &gt; summary::-webkit-details-marker { display: none; }
+  /* with script the nav&#x27;s brief button is the closed-state door; a floating
+     summary pill would be a second control competing for the same edge */
+  body.js #brief:not([open]) &gt; summary { display: none; }
+  #brief[open] &gt; summary { border-color: var(--ink); }
+  #brief pre {
+    margin: 8px 0 0; padding: 14px; overflow: auto;
+    /* the panel is bottom-anchored: bound it to the viewport or its top lands
+       above y=0 on a short window and the summary becomes unreachable */
+    max-height: min(46vh, calc(100vh - 130px));
+    max-height: min(46vh, calc(100dvh - 130px));
+    background: var(--chip-solid); border: 1px solid var(--line); border-radius: 9px;
+    font: 400 10.5px/1.6 var(--mono); white-space: pre-wrap; color: var(--ink);
+  }
+
+  body.js #stage { display: block; padding: 0; cursor: grab; }
+  body.js #stage.dragging { cursor: grabbing; }
+  body.js #world { position: absolute; left: 0; top: 0; width: var(--wd); height: var(--wh); }
+  #nav { display: none; position: absolute; right: 18px; bottom: 16px; z-index: 6; gap: 6px; font: 500 11px var(--mono); align-items: center; }
+  body.js #nav { display: flex; }
+  #nav .navgrp { display: flex; gap: 6px; align-items: center; }
+  /* The two zoom-mode buttons are a state, not two commands: without a
+     pressed face the bar read &quot;fit 100% 100%&quot; at actual size and neither
+     button said which mode you were in. */
+  #nav button[aria-pressed=&quot;true&quot;] {
+    background: var(--ink); color: var(--bg); border-color: var(--ink);
+  }
+  /* [actions | state]: the separator and the flat, dimmed readout are what tell
+     a reader &quot;72%&quot; is not a third button beside fit and 100% */
+  #nav .navsep { width: 1px; height: 18px; background: var(--line); }
+  #nav button {
+    background: var(--chip); color: var(--ink); border: 1px solid var(--line);
+    padding: 6px 10px; border-radius: 7px; cursor: pointer; font: inherit;
+  }
+  #nav button:hover { border-color: var(--ink); }
+  /* &quot;fit 1:1 100%&quot;: the readout sat between two buttons looking like a third,
+     and at actual size it read &quot;1:1 100%&quot; — two percentages side by side with
+     nothing saying which was pressable. The micro-label names it. */
+  #nav .zoom {
+    display: inline-flex; align-items: baseline; gap: 5px;
+    padding: 6px 4px; color: var(--dim); min-width: 62px; justify-content: center;
+    border: 0; background: transparent; cursor: default;
+    font-variant-numeric: tabular-nums;
+  }
+  #nav .zoom .zl {
+    font-style: normal; font-size: 8.5px; letter-spacing: .1em;
+    text-transform: uppercase; opacity: .78;
+  }
+  #nav .zoom .zv { font-weight: 600; opacity: .92; }
+
+
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body data-board=&quot;invitation&quot; data-mode=&quot;static&quot;&gt;
+&lt;div id=&quot;stage&quot;&gt;
+  &lt;div id=&quot;world&quot; style=&quot;aspect-ratio:1352.0000 / 656.0000&quot;&gt;
+    &lt;div class=&quot;grid&quot;&gt;&lt;/div&gt;
+    
+    
+    &lt;div class=&quot;ref k-text&quot; style=&quot;left:1.9231%;top:4.5732%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r1&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r1 · human · form&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;one sheet, nothing to scroll&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-color&quot; style=&quot;background:#F6F1E7;left:34.4675%;top:4.5732%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r2&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r2 · llm · ground, gradient&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;hex on-ink&quot;&gt;#F6F1E7&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-text&quot; style=&quot;left:67.0118%;top:4.5732%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r3&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r3 · llm · type&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;no script, no gold&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;llm&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-color&quot; style=&quot;background:#9E3B2E;left:1.9231%;top:50.3049%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r4&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r4 · human · accent&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;hex on-paper&quot;&gt;#9E3B2E&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;cap&quot; style=&quot;top:calc(100% + calc(3px * var(--k, 1)))&quot; title=&quot;r4 · human · the red of an envelope liner&quot;&gt;&lt;span class=&quot;id&quot;&gt;r4&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;span class=&quot;txt&quot;&gt;the red of an envelope liner&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-text&quot; style=&quot;left:34.4675%;top:50.3049%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r5&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r5 · llm · copy&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;date, place, by when: plain words&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;llm&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;ref k-text&quot; style=&quot;left:67.0118%;top:50.3049%;width:31.0651%;height:42.6829%&quot; data-id=&quot;r6&quot; tabindex=&quot;0&quot; role=&quot;group&quot; title=&quot;r6 · human · anti&quot;&gt;&lt;div class=&quot;frame&quot;&gt;&lt;div class=&quot;tx&quot; style=&quot;width:100%&quot;&gt;&lt;span class=&quot;q&quot;&gt;not: foil, confetti, clip-art&lt;/span&gt;&lt;span class=&quot;by&quot;&gt;human&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    
+    
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;header&gt;
+  &lt;h1&gt;Seventy-Five — a dinner invitation&lt;/h1&gt;
+  
+&lt;/header&gt;
+
+&lt;nav id=&quot;nav&quot;&gt;
+  &lt;div class=&quot;navgrp&quot;&gt;
+    &lt;button data-act=&quot;fit&quot; aria-pressed=&quot;false&quot;&gt;fit&lt;/button&gt;
+    &lt;button data-act=&quot;one&quot; aria-pressed=&quot;false&quot;&gt;1:1&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;span class=&quot;navsep&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+  &lt;div class=&quot;navgrp&quot;&gt;
+    &lt;span class=&quot;zoom&quot; role=&quot;status&quot; aria-live=&quot;polite&quot; aria-label=&quot;Zoom&quot;&gt;&lt;i class=&quot;zl&quot; aria-hidden=&quot;true&quot;&gt;zoom&lt;/i&gt;&lt;b class=&quot;zv&quot;&gt;100%&lt;/b&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;span class=&quot;navsep&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+  &lt;div class=&quot;navgrp&quot;&gt;
+    &lt;button data-act=&quot;theme&quot; title=&quot;light / dark greys (d)&quot;&gt;light&lt;/button&gt;
+    &lt;button data-act=&quot;brief&quot;&gt;brief&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/nav&gt;
+
+&lt;details id=&quot;brief&quot;&gt;
+  &lt;summary&gt;brief &amp;mdash; what to build&lt;/summary&gt;
+  &lt;pre&gt;# Seventy-Five — a dinner invitation
+intent: an invitation she is proud to send, warm and elegant, with depth behind the type
+
+references (6):
+- r1 [text] one sheet, nothing to scroll #form
+- r2 [color] #ground #gradient
+- r3 [text] no script, no gold #type
+- r4 [color] the red of an envelope liner #accent
+- r5 [text] date, place, by when: plain words #copy
+- r6 [text] not: foil, confetti, clip-art #anti
+&lt;/pre&gt;
+  &lt;div class=&quot;swatches&quot; title=&quot;board palette&quot;&gt;&lt;/div&gt;
+&lt;/details&gt;
+
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></div></figure>
+ </div>
+
+ <div class="review">
+ <div class="who"><span class="av"></span> moodreview <span class="bot">bot</span>
+  <span class="ln"><span class="pill bad">Changes requested</span></span></div>
+ <p>The profile brand.moodprofile fails on 3 point(s). This is a check, not an opinion: fix the board, or change the profile in its own commit so the rule change is reviewable too. Nothing here argues about taste.</p>
+ </div>
+
+ <div class="foot">Profile rules applied:<ul class="rules"><li><code>require note  all</code><span class='m'>a ref without words is a picture</span></li><li><code>require refs &gt;= 6</code><span class='m'>six cards is the floor for a decision</span></li><li><code>require colors &lt;= 3</code><span class='m'>a palette is three colours</span></li><li><code>require tags.anti &gt;= 1</code><span class='m'>say what it must not become</span></li><li><code>require by.human &gt;= 2</code><span class='m'>at least two refs are hers, not the model&#x27;s</span></li><li><code>forbid tag gradient</code><span class='m'>the 2021 tell; we ship flat colour</span></li><li><code>forbid brief elegant</code><span class='m'>a word that means nothing to a builder</span></li></ul></div>
+</div></body></html>

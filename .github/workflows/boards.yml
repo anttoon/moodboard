@@ -1,0 +1,26 @@
+name: boards
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: unit tests
+        run: python3 -m unittest discover -s tests
+
+      - name: canonical form
+        run: python3 moodboard/moodfmt.py fmt --check examples/invitation.mood
+
+      - name: profile
+        run: |
+          python3 moodboard/moodreview.py check examples/invitation.mood \
+            --profile examples/brand.moodprofile

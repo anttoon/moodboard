@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The board is a file, so the review already exists</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14140f; --paper:#f2f0ea; --dim:#6f6f66; --faint:#a5a49a;
+    --line:rgba(20,20,15,.16); --warm:#b4552b; --cold:#2c4653; --good:#1a7f37; --bad:#b3261e;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased}
+  body{background:var(--paper);color:var(--ink);font:400 16px/1.62 Inter,-apple-system,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+  header{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+  .kicker{font:500 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  h1{font-family:Didot,"Hoefler Text",Georgia,serif;font-weight:400;font-size:clamp(38px,5.6vw,74px);
+     line-height:1.06;letter-spacing:-.022em;margin:22px 0 26px;max-width:24ch}
+  h1 em{font-style:italic;color:var(--warm)}
+  .lede{font-size:19px;line-height:1.6;max-width:62ch;color:#2b2b25}
+  .lede code{font-family:var(--mono);font-size:.85em;background:rgba(20,20,15,.06);padding:1px 5px;border-radius:2px}
+  section{padding:56px 0;border-bottom:1px solid var(--line)}
+  h2{font-family:Didot,"Hoefler Text",Georgia,serif;font-weight:400;font-size:clamp(26px,3.4vw,42px);
+     line-height:1.2;letter-spacing:-.015em;max-width:26ch;margin-bottom:18px}
+  h3{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:34px 0 12px}
+  p{max-width:68ch;margin-bottom:14px}
+  p.small{font-size:14.5px;color:#3c3c34}
+  a{color:inherit;text-decoration:none;border-bottom:1px solid var(--warm)}
+  a:hover{color:var(--warm)}
+  table{width:100%;border-collapse:collapse;margin:20px 0 8px;font-size:14.5px}
+  th{text-align:left;font:500 10.5px/1 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);
+     padding:0 12px 9px 0;border-bottom:1px solid var(--ink)}
+  td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500;width:28%}
+  td code,li code,p code{font-family:var(--mono);font-size:12.5px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:22px 0}
+  .card{border:1px solid var(--line);background:#fff;padding:18px 20px}
+  .card h4{font:500 10.5px/1 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+  .card p{font-size:14px;margin:0}
+  .links{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 6px}
+  .link{border:1px solid var(--line);background:#fff;padding:16px 18px;display:block;transition:background .15s}
+  .link:hover{background:#fbfaf6}
+  .link .t{font-weight:500;font-size:15px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+  .link .d{font-size:13px;color:var(--dim);margin-top:6px}
+  .pill{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:99px;white-space:nowrap}
+  .pill.bad{background:#fdecea;color:var(--bad);border:1px solid #f2c3bd}
+  .pill.good{background:#e7f4ea;color:var(--good);border:1px solid #bfe2c9}
+  pre{background:#14140f;color:#e9e7df;padding:16px 18px;overflow:auto;font:400 12.5px/1.65 var(--mono);margin:14px 0}
+  pre .c{color:#8b8a80}
+  pre .k{color:#e0a86a}
+  ul.clean{list-style:none}
+  ul.clean li{padding:9px 0 9px 22px;border-bottom:1px solid var(--line);position:relative;max-width:74ch;font-size:15px}
+  ul.clean li:before{content:"·";position:absolute;left:6px;color:var(--warm)}
+  .note{border-left:2px solid var(--warm);padding:2px 0 2px 16px;margin:22px 0;font-size:14.5px;color:#3c3c34;max-width:66ch}
+  footer{padding:40px 0 80px;color:var(--dim);font-size:13px}
+  @media (max-width:760px){.two,.links{grid-template-columns:1fr}td:first-child{width:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="kicker">Moodboard standard · layer 3 of 3 · review</div>
+  <h1>The board is a file, so the <em>review already exists</em>.</h1>
+  <p class="lede">You don’t need a design-review product. A <code>.mood</code> board is text in a
+  repository, so the machinery a team already trusts — branches, side-by-side diffs, required
+  checks, inline comments, approvals, CODEOWNERS — applies to a moodboard without inventing
+  anything. This page is two real pull-request packets, generated from a real three-commit
+  repository: one rejected by a profile, one approved.</p>
+</div></header>
+
+<section><div class="wrap">
+  <h2>The two packets</h2>
+  <p class="small">Both are single self-contained HTML files produced by
+  <code>moodreview.py packet</code>. Nothing was hand-written: the diff, the findings, the
+  before/after boards and the review state all come from the tool. Open them at full width.</p>
+  <div class="links">
+    <a class="link" href="./changes-requested.html">
+      <span class="t">Add depth behind the headline <span class="pill bad">Changes requested</span></span>
+      <span class="d">The designer cools the paper card and calls the change “depth”. The profile
+      has opinions about gradients, missing notes, and the word “elegant”. Three findings, anchored
+      to the lines that caused them.</span>
+    </a>
+    <a class="link" href="./approved.html">
+      <span class="t">Follow-up: flat colour <span class="pill good">Approved</span></span>
+      <span class="d">Two lines change. A warmer flat paper, the note restored, the promise back in
+      plain words. The check goes green and the diff is short enough to read out loud.</span>
+    </a>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What a board review is, in words the team already uses</h2>
+  <table>
+    <tr><th>On a moodboard</th><th>In the infrastructure you already run</th><th>Standalone, no repo</th></tr>
+    <tr><td>A proposed direction</td><td>a branch and a pull request</td><td>a second copy of the file</td></tr>
+    <tr><td>Seeing what changed</td><td>the diff view — one ref is one line</td><td>the two boards, side by side</td></tr>
+    <tr><td>“This breaks our rules”</td><td>a required status check that exits non-zero</td><td>the same rules as prose, applied by the model</td></tr>
+    <tr><td>The objection</td><td>an inline review comment on the line</td><td>a question in the thread, quoting the ref</td></tr>
+    <tr><td>Who may approve</td><td>CODEOWNERS, branch protection</td><td>a named person saying yes</td></tr>
+    <tr><td>The record</td><td>the merge commit and its conversation</td><td>the file’s own rounds</td></tr>
+    <tr><td>Acceptance</td><td>merge</td><td>“build it”</td></tr>
+  </table>
+  <p class="small">The middle column needs no moodboard product. The right column needs no git.
+  Both need the same three things from the format.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Three properties the format must have, or none of this works</h2>
+  <ul class="clean">
+    <li><strong>Canonical form.</strong> Same content, byte-identical file. Otherwise every save
+    rewrites the board and the diff shows noise instead of intent. One ref per line, attributes in
+    a fixed order, notes unwrapped, no timestamps in the lines that carry meaning.</li>
+    <li><strong>Stable identity.</strong> Every ref has an <code>id</code>, so a comment survives a
+    reorder, a resize, or a round trip through a different editor. Line numbers are what the
+    review tool anchors to; ids are what a model anchors to. Keeping both is why a board can be
+    reviewed by a human and re-read by an agent six months later.</li>
+    <li><strong>Small diffs mean something.</strong> Adding a ref is one line. Changing a colour is
+    one line. Moving a ref between groups is visible as a move. A board whose diff is unreadable
+    cannot be reviewed, whatever the tooling.</li>
+  </ul>
+  <div class="note">A profile is a file too, and it changes in its own commit. That is the answer
+  to “who reviews the reviewer”: the rule change is as reviewable as the board change, and a CI run
+  shows exactly which boards it breaks before anyone argues about taste.</div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What CI actually is</h2>
+  <p class="small">One step, no service, no key. The check is the same command you run by hand;
+  that is the whole point.</p>
+  <pre><span class="c"># .github/workflows/board.yml</span>
+<span class="k">- name:</span> check the board against its profile
+  <span class="k">run:</span> python3 moodboard/moodreview.py check boards/*.mood \
+         --profile design/brand.moodprofile
+
+<span class="c"># CODEOWNERS — who may approve a design change</span>
+<span class="k">/boards/</span>        @studio/design
+<span class="k">/design/</span>        @studio/design-leads</pre>
+  <p class="small">Exit code 1 fails the job, the job fails the merge, the merge is the approval.
+  The packet generator is optional polish: a bot that renders the same diff into one comment with
+  the boards attached.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>The hostile reviewer, held in reserve</h2>
+  <p>The mechanical check is honest but shallow: it can see a gradient, not a bad idea. The next
+  agent in this story is one that argues <em>against</em> the board and posts a review, not a chat
+  message: no named anti-reference, a target that is not a real surface, refs that only confirm the
+  brief, a verdict with no defect named, a round that scored itself. Its output is
+  <code>request changes</code> with inline comments, which means it lands in the same place a senior
+  designer’s objection lands — and can be overruled the same way.</p>
+  <p class="small">Not built. Recorded here so the profile and the packet keep a seat for it: the
+  packet already has an author slot, a state, and line anchors to comment on.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What runs today, and what is still a drawing</h2>
+  <div class="two">
+    <div class="card"><h4>Real, executed above</h4>
+      <p><code>moodreview.py check</code> with a <code>.moodprofile</code>: compiler-style output,
+      exit 0/1. <code>moodreview.py packet</code>: structural diff, inline anchors, before/after
+      renders, review state. A three-commit git repository where main is clean, the feature branch
+      fails on three true positives, and the fix commit is two lines.</p></div>
+    <div class="card"><h4>Not built yet</h4>
+      <p>No GitHub App, no workflow file committed to this repo, no profile support inside
+      <code>moodfmt validate</code> (it lives in <code>moodreview</code> for now), and no
+      <code>[direction]</code>/<code>[target]</code> blocks for the reviewer to check. The demo
+      repository is a fixture, not a client.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  Files: <code>moodboard/moodreview.py</code> · <code>docs/moodboard-profiles.md</code> ·
+  <code>docs/board-review/</code>. Packets generated from the fixture repo in
+  <code>examples/</code>.
+</div></footer>
+</body>
+</html>

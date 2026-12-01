@@ -1,0 +1,47 @@
+mood/1 home-automation-floorplan
+
+[meta]
+title Interactive floor plan — home automation
+scope feature projects/kitchen/floorplan
+owner studio
+date 2026-11-29
+
+[brief]
+intent A room is a place, not a tile: one calm canvas where light, plan and control live in the same drawing
+avoid admin dashboard, blue gradient, card soup, glassmorphism, neon, drop shadows, floating widget panels
+palette #14171A #F3EDE4 #C4703F #7A8B7F
+type Inter Tight 600 titles / 400 body / 11px caps at .04em, tabular numerals
+scale 8px rhythm, 10px radius, 1.5px hairlines, nothing larger than a room
+density sparse: 60% of the plan is empty floor
+radius 10
+motion opacity and a 120ms fade only, no bounce, no spring, no glow pulse
+material matte oak, lime plaster, wool, near-black painted walls; zero gloss, zero reflections
+do one warm accent per view, light always from one side, labels set into the drawing
+dont gradients on surfaces, icon-only controls, purple-blue brand wash, rounded card grid
+
+[refs]
+r1 img @80,64 420x320 media/rim-light.svg 1200x800 by=llm prio=5 tags=light,mood "near-black walls, one warm rim from a low window, falloff does all the work"
+r2 img @546,64 420x320 media/plan-engraving.svg 1200x800 by=human prio=5 tags=plan,line "engraved plan, 3px outer wall, hatched wet rooms, labels inside the rooms"
+r3 img @1012,64 420x320 media/type-specimen.svg 1200x800 by=llm prio=4 tags=type "tight grotesk headline, caps only for one accent line"
+r4 img @80,472 420x320 media/material-oak.svg 1200x800 by=llm prio=4 tags=material,warm "matte oak grain, warm but not orange"
+r5 img @546,472 420x320 media/moss-field.svg 1200x800 by=llm prio=3 tags=color "sage keeps the dark room from feeling like a car dashboard"
+r6 img @1012,472 420x320 media/anti-dashboard.svg 1200x800 by=human prio=1 tags=anti "what it must not become: blue gradient header, five rounded cards"
+r7 text @1012,880 420x200 - by=human prio=3 "A room you can walk into, not a widget you dismiss"
+r8 color @546,880 420x200 #C4703F by=llm prio=4 tags=accent "terracotta, used once per view"
+r9 url @80,880 420x200 https://www.are.na/block/1142665 1200x390 by=llm prio=2 tags=motion "kept only for its cross-fade timing"
+
+[annots]
+a1 r1 box 750,105,60,590 "this one, but blue — keep the rim, cool the light"
+a2 r2 box 400,120,320,260 "keep this hatching density, no flat fill"
+a3 r6 box 30,150,290,180 "never these cards"
+a4 r1 path 150,470 450,470 450,600 "this bench is the only horizontal in the room"
+
+[groups]
+g1 light r1,r4,r9 "the room"
+g2 plan r2,r5,r8 "the drawing"
+g3 restraint r3,r6,r7 "what keeps it quiet"
+
+[links]
+l1 r2 -> r1 "engraved line weight plus rim light is the whole board"
+l2 r4 -> r1 "oak is the only warm surface in the room"
+l3 r5 -> r1 "sage is the accent that stops it reading as a car interior"
