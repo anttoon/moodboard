@@ -3,6 +3,10 @@ name: boards
 # A board change is reviewed like a code change: the profile is the required
 # check, the diff is the board, and a human approves. Nothing here needs a
 # service, an account or a key.
+#
+# The gate runs before the unit tests on purpose: when a board breaks its
+# profile, that is the failure a reviewer should read first, not a test that
+# noticed the example board changed.
 
 on:
   pull_request:
@@ -18,9 +22,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: unit tests
-        run: python3 -m unittest discover -s tests
-
       - name: canonical form
         run: |
           python3 moodboard/moodfmt.py fmt --check examples/studio/boards/invitation.mood
@@ -35,6 +36,10 @@ jobs:
         run: |
           python3 moodboard/tools/check.py examples/studio/boards/doser.mood \
             --profile examples/studio/design/hardware.moodprofile --json > doser-report.json
+
+      - name: unit tests
+        if: always()
+        run: python3 -m unittest discover -s tests
 
       - uses: actions/upload-artifact@v4
         if: always()
