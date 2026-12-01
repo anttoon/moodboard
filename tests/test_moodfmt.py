@@ -292,9 +292,10 @@ class MetaValueFidelityTests(unittest.TestCase):
         self.round_trip('title "two\\nlines"', 'intent "first\\nsecond"')
 
     def test_a_hazardous_value_is_written_quoted(self) -> None:
-        board = moodfmt.parse(
-            f"mood/1 probe\n\n{section('meta', 'title \"  padded  \"')}{section('brief', 'intent probe board')}"
-        )
+        header = "mood/1 probe\n\n"
+        meta = section("meta", 'title "  padded  "')
+        brief = section("brief", "intent probe board")
+        board = moodfmt.parse(header + meta + brief)
         self.assertIn('title "  padded  "', moodfmt.serialize(board).splitlines())
 
 
