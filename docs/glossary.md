@@ -25,7 +25,15 @@ each, so a typo fails instead of drifting into prose.
 text ref (the words live in the note).
 
 **Digest** — `moodfmt brief`. The geometry-free summary a model reads before
-designing: brief lines plus one line per ref. This is the handoff.
+designing: brief lines, the work block if there is one, then one line per ref.
+This is the handoff.
+
+**Work (the spine)** — the optional `[work]` section: `direction`, `target`,
+`bar`, `rounds`. What the board is *for*, as opposed to what is on it. Absent by
+default; `fmt` never invents it.
+
+**Bar** — the test you could fail, at most fourteen words. "She sends it without
+editing a word" is a bar; "it should feel premium" is a wish.
 
 ## The rules
 
@@ -47,6 +55,14 @@ finding is not an opinion; it is a rule the author agreed to and then broke.
 
 **Verdict** — `approved` or `changes-requested`. Derived from findings, never
 typed by hand.
+
+**Reviewer** — an adapter that *argues*: it returns a `Verdict` with objections a
+rule cannot make. Advisory by design — the profile is the gate, the reviewer is
+the opinion, and a human overrules it.
+
+**stub@1** — the built-in reviewer: deterministic, no model, no network. Four
+objections (an intent with no verb, a brief leaning on taste words, every ref
+from the model, two refs saying the same thing), each quoting the text.
 
 ## The review
 

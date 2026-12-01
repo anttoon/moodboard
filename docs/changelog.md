@@ -93,11 +93,10 @@ exit=4
 
 ```
 $ ./examples/studio/replay.sh
-  "verdict": "approved"
 }
 
 Packets:
-  -rw-r--r--  1 antonbjorklund  staff  77775 Dec  1 14:27 /var/folders/g4/gsj17_c957l641zm2_43dxs40000gn/T//moodreview.VE5U0j/out/1-changes-requested.html
-  -rw-r--r--  1 antonbjorklund  staff  76439 Dec  1 14:27 /var/folders/g4/gsj17_c957l641zm2_43dxs40000gn/T//moodreview.VE5U0j/out/2-approved.html
-Deleted: /var/folders/g4/gsj17_c957l641zm2_43dxs40000gn/T//moodreview.VE5U0j  (rerun with --keep to inspect)
+    77775 bytes  1-changes-requested.html
+    76439 bytes  2-approved.html
+Deleted the throwaway repository (rerun with --keep to inspect it).
 ```

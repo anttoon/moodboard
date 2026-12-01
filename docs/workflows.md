@@ -94,6 +94,11 @@ Our v1 covers Intent (brief), Collect (board, discovery pipeline) and half of
 Critique (the 9.5 bar, run in chat, not stored). Direction, Target and Rounds
 have no home in the file.
 
+Since this was written, `[work]` gave three of those a home: `direction` (the
+one chosen line), `target` (what it becomes) and `rounds` (how many passes),
+with `bar` as the test you could fail. What is still missing is the *set* of
+three candidates: a board can say which direction won, not what it beat.
+
 ## 3. What our product is missing
 
 1. **No direction object.** Three theses, one chosen, one anti-reference — the

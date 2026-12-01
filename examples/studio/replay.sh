@@ -16,7 +16,9 @@ B="$ROOT/moodboard"
 KEEP=0
 [ "${1:-}" = "--keep" ] && KEEP=1
 
-W=$(mktemp -d "${TMPDIR:-/tmp}"/moodreview.XXXXXX)
+TMPROOT="${TMPDIR:-/tmp}"
+TMPROOT="${TMPROOT%/}"
+W=$(mktemp -d "$TMPROOT/moodreview.XXXXXX")
 export W
 trap '[ "$KEEP" = 1 ] || rm -rf "$W"' EXIT
 
@@ -128,9 +130,11 @@ python3 "$B/moodreview.py" packet "$W/out/red.mood" "$W/boards/invitation.mood" 
 
 echo
 echo "Packets:"
-ls -l "$W/out"/*.html | sed 's/^/  /'
+for f in "$W/out"/*.html; do
+  printf "  %7s bytes  %s\n" "$(wc -c < "$f" | tr -d ' ')" "$(basename "$f")"
+done
 if [ "$KEEP" = 1 ]; then
-  echo "Kept: $W"
+  echo "Kept the throwaway repository at: $W"
 else
-  echo "Deleted: $W  (rerun with --keep to inspect)"
+  echo "Deleted the throwaway repository (rerun with --keep to inspect it)."
 fi
