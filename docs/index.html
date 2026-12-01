@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>moodboard — a board is a file</title>
+<style>
+  :root{
+    --ink:#14140f; --paper:#f2f0ea; --dim:#6f6f66; --warm:#b4552b;
+    --line:#d8d4c8; --card:#fbfaf6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:17px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:940px;margin:0 auto;padding:88px 28px 72px}
+  .kicker{font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;
+          text-transform:uppercase;color:var(--dim)}
+  h1{font:400 clamp(40px,6vw,72px)/1.12 Didot,"Hoefler Text",Georgia,serif;
+     letter-spacing:-.02em;margin:22px 0 0;max-width:20ch}
+  h1 em{font-style:italic;color:var(--warm)}
+  .lede{font-size:20px;line-height:1.6;max-width:62ch;color:#2a2a24;margin:26px 0 0}
+  code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+  code{background:#e7e3d8;padding:.12em .34em;border-radius:3px;font-size:.88em}
+  pre{background:var(--card);border:1px solid var(--line);border-radius:6px;
+      padding:16px 18px;font-size:13.5px;line-height:1.6;overflow:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+        gap:14px;margin:44px 0 0}
+  a.card{display:block;text-decoration:none;color:inherit;background:var(--card);
+         border:1px solid var(--line);border-radius:6px;padding:20px 22px;
+         transition:border-color .15s,transform .15s}
+  a.card:hover{border-color:var(--ink);transform:translateY(-2px)}
+  .card h2{font:400 24px/1.2 Didot,"Hoefler Text",Georgia,serif;margin:0 0 6px}
+  .card p{margin:0;color:var(--dim);font-size:15px}
+  .card .tag{font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.16em;
+             text-transform:uppercase;color:var(--warm);display:block;margin:0 0 12px}
+  hr{border:0;border-top:1px solid var(--line);margin:56px 0 22px}
+  footer{font-size:13.5px;color:var(--dim);display:flex;gap:18px;flex-wrap:wrap;
+         justify-content:space-between}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Moodboard · an open format</p>
+  <h1>A board is a file, so it can be <em>reviewed</em>.</h1>
+  <p class="lede">
+    A <code>.mood</code> board holds the references you are steering by, the brief they
+    serve, and your own words on each one. It renders as a board, diffs as text, and
+    gets reviewed the way code does — which is the whole point, because the maker is
+    often a model and the owner is not an engineer.
+  </p>
+
+<pre>mood/1 invitation
+
+[meta]
+title  Seventy-Five — a dinner invitation
+
+[refs]
+r1 text  @0,0   420x280 -        by=human tags=form   "one sheet, nothing to scroll"
+r2 color @440,0 420x280 #F6F1E7 by=human tags=ground "warm paper, not white"</pre>
+
+  <div class="grid">
+    <a class="card" href="https://github.com/anttoon/moodboard/blob/main/docs/standard.md">
+      <span class="tag">The standard</span>
+      <h2>What a board promises</h2>
+      <p>Three rules, one validator, one renderer, one summary — and nothing an adapter may add.</p>
+    </a>
+    <a class="card" href="./review/">
+      <span class="tag">A worked review</span>
+      <h2>Changes requested, then approved</h2>
+      <p>One board, one profile, three findings, a two-line fix. The packets a reviewer would post.</p>
+    </a>
+    <a class="card" href="https://github.com/anttoon/moodboard/blob/main/docs/spec.md">
+      <span class="tag">The format</span>
+      <h2>Section by section</h2>
+      <p>Syntax, semantics, rendering, and the test plan a second implementation has to pass.</p>
+    </a>
+  </div>
+
+  <hr>
+  <footer>
+    <span>MIT · <a href="https://github.com/anttoon/moodboard">github.com/anttoon/moodboard</a></span>
+    <span>No service, no account, no key.</span>
+  </footer>
+</div>
+</body>
+</html>
