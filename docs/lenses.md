@@ -133,8 +133,8 @@ That is all. No imports, no Python API to keep compatible, no version negotiatio
 }
 ```
 
-A lens can therefore be a shell script, a compiled binary, a Claude Code skill, or
-forty lines of Python in another language. The standard does not learn anything
+A lens can therefore be a shell script, a compiled binary, a folder of prose meant
+for some agent to read, or forty lines of Python in another language. The standard does not learn anything
 about the lenses installed beside it, and that is the property that survives the
 next model.
 
@@ -228,26 +228,33 @@ a rubric being applied.
 against the shape before the runner ever sees it, and `-s read-only` means the
 agent can read the board it was handed and nothing else.
 
-## Design skills, next to the standard
+## Skill packs, next to the standard
 
-The `claude-design@2026.11` pack runs a directory of Claude skills against a
-board through the `claude` CLI. It is a bridge, not a re-implementation: it hands
-over the board text and your skill files, asks for the contract's JSON shape, and
-then the runner checks the quotes on our side.
+A skill is a folder of prose that says what some particular designer thinks slop
+looks like. It is the natural answer to "the model changed and there is a new kind
+of slop" — and also to "I disagree with the model". So skills live outside the
+standard, and the standard stays ignorant of what they say.
+
+Point a model-backed pack at one and it applies it:
 
 ```sh
-CLAUDE_SKILLS_DIR=~/skills/anthropic-design \
-  python3 moodboard/moodlens.py run board.mood --only claude-design
+MOODLENS_SKILLS_DIR=~/skills/antislop \
+  python3 moodboard/moodlens.py run board.mood --only codex-critic
 ```
 
-Design skills keep their own opinions, their own wording and their own update
-schedule. The standard learns nothing about them, and swapping in a different
-skill pack is a different directory name, not a format change. The call runs with
-`--tools ""` and a budget cap, so a skill reviews the board and cannot touch
-anything else.
+Nothing about that directory is known to the format. Run the same board through the
+same pack twice — once bare, once with a skill directory — and the vocabulary
+changes: `duplicate-near-whites` and `rank-and-demote` appear, `generic-do-list`
+disappears. Same lens, same board, different opinion. That is the whole point:
+**the standard is stable, the taste is a parameter.** A skill's opinions can be as dated,
+opinionated or wrong as its author likes, because the only thing that crosses the
+boundary is the contract's JSON — and the quotes in it get checked on our side.
 
-When the CLI is missing, logged out, or returns prose instead of JSON, the pack is
-`unavailable` with that reason:
+**Claude is one example, not a requirement.** `claude-design@2026.11` bridges the
+`claude` CLI the same way, for people who keep their design skills in that format;
+it runs with `--tools ""` and a budget cap so a skill reads the board and cannot
+touch anything else. If that CLI is not installed, or is logged out, the pack says
+so and the rest of the review is unaffected:
 
 ```
 lens   claude-design@2026.11
@@ -255,8 +262,9 @@ lens   claude-design@2026.11
                API Error: 401 OAuth access token has expired.
 ```
 
-That is the same sentence you would want from a colleague who could not open the
-file, and it is the opposite of a review that passes because nothing ran.
+That is the sentence you would want from a colleague who could not open the file,
+and it is the opposite of a review that passes because nothing ran. It is also why
+a missing pack is not a reason to skip the review: run the packs you have.
 
 ## Commands
 

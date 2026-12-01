@@ -284,12 +284,12 @@ def cmd_demo(args) -> int:
         print(line)
 
     print()
-    print(paint("4. A lens that needs something this machine does not have.", BOLD))
+    print(paint("4. A pack that needs something this machine may not have.", BOLD))
     spec = registry.resolve("claude-design", [str(PACKS)])
     result = runner.run(spec, current)
     for line in render_result(result, sys.stdout):
         print(line)
-    print(paint("  → set CLAUDE_SKILLS_DIR and log in and it runs; until then it says so instead of passing.", DIM))
+    print(paint("  → one example of a skill pack. Nothing needs it; run the packs you have.", DIM))
     return 0
 
 
