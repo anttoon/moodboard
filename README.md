@@ -48,7 +48,7 @@ Three rules hold the whole thing together:
 | `moodboard/tools/reviewer.py` | `stub@1` — adversarial objections a rule cannot make |
 | `moodboard/tools/reviewer_llm.py` | a model reviewer behind the same contract, failing closed |
 | `.github/workflows/boards.yml` | the gate, on every pull request |
-| `docs/` | standard, spec, profiles, lenses, workflows, quickstart, glossary, hardware, standalone, changelog |
+| `docs/` | standard, spec, profiles, lenses, stance, workflows, quickstart, glossary, hardware, standalone, changelog |
 | `docs/review/` | a real pull request, rendered: changes requested, then approved, plus the reviewer arguing |
 | `examples/studio/` | two boards, two profiles, and a replay script that builds the whole story |
 
