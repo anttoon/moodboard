@@ -258,6 +258,14 @@ so and the rest of the review is unaffected:
 
 ```
 lens   claude-design@2026.11
+  unavailable  needs $CLAUDE_SKILLS_DIR in the environment before it can run
+```
+
+Point the variable at a directory and it names the next thing it is missing, which
+on this machine is a login:
+
+```
+lens   claude-design@2026.11
   unavailable  exited 6: claude reported an error: Failed to authenticate.
                API Error: 401 OAuth access token has expired.
 ```
