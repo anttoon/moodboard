@@ -22,7 +22,7 @@ The optional script only adds zoom, pan and keys — the app never runs it.
 ``moodboard/tools/sanitize_like_app.js`` replays that sanitiser so the shipped
 markup can be tested against it.
 
-    python3 moodboard/moodview.py moodboard/examples/home-automation.mood
+    python3 moodboard/moodview.py examples/home-automation.mood
     python3 moodboard/moodview.py board.mood -o /tmp/board.html --no-inline
 
 Layout: one ``#world`` box of the board's aspect ratio, children positioned in
@@ -1593,6 +1593,9 @@ def main(argv: list[str] | None = None) -> int:
     path = Path(args.board)
     try:
         board = moodfmt.parse(path.read_text(encoding="utf-8"), str(path))
+    except OSError:
+        print(f"error: no such board: {path}", file=sys.stderr)
+        return 2
     except moodfmt.MoodError as err:
         print(f"error: {err}", file=sys.stderr)
         return 2

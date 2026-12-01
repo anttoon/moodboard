@@ -1,0 +1,16 @@
+.moodprofile studio@1
+
+# What this studio insists on regardless of the project. The gate reads [require]
+# and [forbid]; [lenses] only silences opinions, and cannot loosen either.
+
+[require]
+note     all        "a ref without words is a picture someone will misread"
+refs     >= 6       "four refs is a mood, six is a direction"
+by.human >= 3       "at least three refs placed by a person, not the model"
+
+[forbid]
+tag      gradient   "the 2021 tell; we ship flat colour"
+kind     video      "we decide in still pictures and storyboard after"
+
+[lenses]
+mute     tells@2026.11 T02  "this board may seed from the model; the studio checks the human count in the gate"

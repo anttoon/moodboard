@@ -967,7 +967,33 @@ def _write_board(path: str | Path, board: Board) -> None:
     os.replace(tmp, target)
 
 
+def _cmd_rm(args: argparse.Namespace) -> int:
+    """Remove a ref, and everything that pointed at it by name."""
+    if not Path(args.file).is_file():
+        raise MoodError(0, f"no such board: {args.file}")
+    board = load(args.file)
+    if not board.ref(args.id):
+        raise MoodError(0, f"no such ref {args.id!r}")
+    board.refs = [r for r in board.refs if r.id != args.id]
+    annots = [a for a in board.annots if a.ref == args.id]
+    board.annots = [a for a in board.annots if a.ref != args.id]
+    links = [l for l in board.links if args.id in (l.src, l.dst)]
+    board.links = [l for l in board.links if args.id not in (l.src, l.dst)]
+    _validate(board)
+    _write_board(args.file, board)
+    tail = []
+    if annots:
+        tail.append(f"{len(annots)} annot(s)")
+    if links:
+        tail.append(f"{len(links)} link(s)")
+    went = f" and {', '.join(tail)}" if tail else ""
+    print(f"{args.file}: removed ref {args.id}{went}")
+    return 0
+
+
 def _cmd_add(args: argparse.Namespace) -> int:
+    if not Path(args.file).is_file():
+        raise MoodError(0, f"no such board: {args.file}")
     board = load(args.file)
     if board.ref(args.id):
         raise MoodError(0, f"ref {args.id!r} already exists")
@@ -981,6 +1007,21 @@ def _cmd_add(args: argparse.Namespace) -> int:
     if args.tags:
         attrs["tags"] = args.tags
     intrinsic = _parse_size(args.size) if args.size else None
+    # A `text` ref has no file: its sentence *is* the note, and the target
+    # column stays `-`. The CLI takes the sentence as the positional `target`
+    # (see `add --help`), so move it where the format keeps it. Writing it to
+    # the target column unquoted produced a board that would not load, and the
+    # clone of the reader's first five minutes died on exactly that.
+    target = args.target
+    note = " ".join((args.note or "").split())
+    if args.kind == "text" and target != "-":
+        if note:
+            raise MoodError(
+                0,
+                "a text ref's sentence is its note; pass it once, either as the "
+                "positional sentence or as --note, not both",
+            )
+        target, note = "-", " ".join(target.split())
     board.refs.append(
         Ref(
             id=args.id,
@@ -989,10 +1030,10 @@ def _cmd_add(args: argparse.Namespace) -> int:
             y=y,
             w=w,
             h=h,
-            target=args.target,
+            target=target,
             intrinsic=intrinsic,
             attrs=attrs,
-            note=" ".join((args.note or "").split()),
+            note=note,
         )
     )
     _validate(board)
@@ -1194,6 +1235,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--tags", help="comma list, e.g. light,type")
     p.add_argument("--size", help="intrinsic pixel size iwxih, e.g. 1200x800")
     p.set_defaults(func=_cmd_add)
+
+    p = sub.add_parser("rm", help="remove a reference and whatever pointed at it")
+    p.add_argument("file")
+    p.add_argument("id")
+    p.set_defaults(func=_cmd_rm)
 
     p = sub.add_parser("annot", help="annotate a reference with words (box or path)")
     p.add_argument("file")

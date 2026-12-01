@@ -10,7 +10,7 @@ identical bytes.
 
 Loopback only, no dependencies:
 
-    python3 moodboard/serve.py moodboard/examples/home-automation.mood
+    python3 moodboard/serve.py examples/home-automation.mood
     python3 moodboard/serve.py board.mood --port 0 --open
 
 Endpoints (JSON in, JSON out):

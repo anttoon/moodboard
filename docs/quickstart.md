@@ -2,12 +2,16 @@
 
 You need `python3` and nothing else. No account, no service, no build step.
 
+Everything below runs as written, in an empty directory, from a clone of this
+repo. `python3 scripts/check_docs.py` replays this page to prove it still does.
+
 ## 1. Make a board
 
 ```bash
+mkdir -p design
 python3 moodboard/moodfmt.py new invitation \
   --title "Kitchen — the wall behind the stove" \
-  --scope feature kitchen/wall \
+  --scope "feature kitchen/wall" \
   --intent "warm, quiet, nothing that dates" \
   --out board.mood
 ```
@@ -19,12 +23,20 @@ text, one reference per line.
 
 ```bash
 python3 moodboard/moodfmt.py add board.mood \
-  r1 img 0,0 420x280 media/wall.jpg 1600x1200 \
-  --note "plaster, not paint; the light falls before it hits the tile" --by human --tags material
+  r1 color 0,0 420x280 "#EFE6D8" \
+  --note "the paper I keep coming back to" --by human --tags ground
 
 python3 moodboard/moodfmt.py add board.mood \
-  r2 color 440,0 420x280 "#EFE6D8" \
-  --note "the paper I keep coming back to" --by llm --tags ground
+  r2 color 440,0 420x280 "#2B2B28" \
+  --note "ink, not black — it goes brown against the plaster" --by human --tags ink
+
+python3 moodboard/moodfmt.py add board.mood \
+  r3 text 0,320 420x120 "plaster, not paint; the light falls before it hits the tile" \
+  --by llm --tags material
+
+python3 moodboard/moodfmt.py add board.mood \
+  r4 text 440,320 860x120 "no confetti, no balloon type, no stock kitchen" \
+  --by human --tags anti
 ```
 
 Four kinds carry almost everything: `img` (a file or URL), `color`, `text` (a
@@ -36,30 +48,34 @@ never a wash" is.
 
 ```bash
 python3 moodboard/moodview.py board.mood -o board.html
-open board.html
 ```
 
-One self-contained file. Send it to anyone; it works offline.
+Open `board.html` in a browser. One self-contained file, no network, no fonts to
+download: send it to anyone.
 
 ## 4. Write down what "good" means
 
 Save this as `design/brand.moodprofile`:
 
-```
-.moodprofile brand@1
+```bash
+cat > design/brand.moodprofile <<'EOF'
+.moodprofile kitchen@1
 
 [require]
-note      all       "a ref without words is a picture"
-refs      >= 6      "six cards is the floor for a decision"
-colors    <= 3      "a palette is three colours"
+note      all      "a ref without words is a picture"
+refs      >= 4     "four cards is the floor for a decision"
+colors    <= 2     "this wall has paper and ink, nothing else"
+by.human  >= 2     "at least two refs are mine, not the model's"
 
 [forbid]
-tag       gradient  "the 2021 tell; we ship flat colour"
-brief     elegant   "a word that means nothing to a builder"
+tag       gradient "the 2021 tell; we ship flat colour"
+brief     elegant  "a word that means nothing to a builder"
+EOF
 ```
 
-Rules are counted, not argued. `note all` means every ref and every group needs
-words. `forbid tag gradient` fails any ref carrying that tag.
+Rules are counted, not argued. `note all` means every ref needs words.
+`forbid tag gradient` fails any ref carrying that tag. The profile is a file in
+your repo, versioned next to the board it judges.
 
 ## 5. Check it
 
@@ -68,18 +84,33 @@ python3 moodboard/moodreview.py check board.mood --profile design/brand.moodprof
 echo $?     # 0 clean · 2 unparseable · 4 breaks the profile
 ```
 
-Every finding names the line that caused it:
+Exit 4 is not a style opinion. It names the line and the rule:
 
+```bash
+python3 moodboard/moodfmt.py add board.mood \
+  r5 color 900,0 200x200 "#C4703F" \
+  --note "a gradient, why not" --by llm --tags gradient
+python3 moodboard/moodreview.py check board.mood --profile design/brand.moodprofile
+echo $?     # 4 — forbid tag gradient [r5]
 ```
-board.mood:12: forbid tag gradient [r2] r2 is tagged 'gradient' — the 2021 tell; we ship flat colour
+
+```bash
+python3 moodboard/moodfmt.py rm board.mood r5
+python3 moodboard/moodreview.py check board.mood --profile design/brand.moodprofile
+echo $?     # 0 — clean again
 ```
+
+That is the whole gate: text in, a number out, no model and no network in the
+path.
 
 ## 6. Review a change
 
-A review compares two versions of the board and speaks in the formats your
-tools already understand:
+A review compares two versions of the board and speaks in the formats your tools
+already understand:
 
 ```bash
+cp board.mood main.mood
+
 # the comment a pull request carries
 python3 moodboard/moodreview.py review --new board.mood --old main.mood \
   --profile design/brand.moodprofile --file boards/kitchen.mood --format markdown
@@ -93,17 +124,27 @@ python3 moodboard/moodreview.py packet main.mood board.mood \
   --profile design/brand.moodprofile --file boards/kitchen.mood -o packet.html
 ```
 
-`--format json` gives the whole review as data — verdict, findings with line
-numbers, structural changes, the rules applied and why each exists.
+`--file` is the path the review *claims* the board will have in your repo, so a
+pull-request comment lands on the right line.
 
-## 7. Replay the whole story
+## 7. Watch the whole story
+
+```bash
+python3 moodboard/moodlens.py demo
+```
+
+Four steps in one command: two boards, the tells lens, a model critic, and a
+pack that cannot run here — including what the report says when it cannot.
+
+With git in it, there is also a scripted run — a board committed, a change the
+profile rejects, the fix, both packets:
 
 ```bash
 examples/studio/replay.sh --keep
 ```
 
-It builds a repository from nothing, commits a board, makes a change the profile
-rejects, fixes it, and writes both packets. Read `examples/studio/README.md`.
+It builds a throwaway repository, so it needs `git`. Read
+`examples/studio/README.md` for what each step is asserting.
 
 ## Where to go next
 

@@ -13,18 +13,22 @@ Exit codes come from the gate only:
     0  the board is fine (whatever the lenses said)
     2  the file does not parse          (check.py's codes, unchanged)
     3  it parses but a promise is broken
-    4  it breaks its own profile
-    5  --strict-lenses and a lens could not run
+    4  it breaks its own profile        (with --strict-lenses: a lens said something)
+    5  a review you asked for did not happen
 
-Without ``--profile`` only the lenses run and the exit code is 0. A review that
-did not happen is printed as ``unavailable`` — it is never an approval, and it is
-never a failure of the board.
+The last one is the point: a lens that could not run is printed as
+``unavailable``, and it is never an approval. If you asked for that lens with
+``--only``, or if no lens produced a result at all, the exit code is 5 even
+though the gate passed — otherwise a script would read "nothing ran" as "fine".
+``--allow-unavailable`` is the explicit way to say "I know, this machine has no
+lenses; the gate is all I wanted".
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,7 +41,23 @@ import lenses  # noqa: E402
 from lenses import registry, runner  # noqa: E402
 
 PACKS = ROOT / "lenses" / "packs"
-EXAMPLES = ROOT / "examples"
+
+
+def _examples_dir() -> Path:
+    """The examples, wherever this tree keeps them.
+
+    Source layout: moodboard/moodlens.py + moodboard/examples/ next to it.
+    Published layout: moodboard/moodlens.py + examples/ one level up.
+    A demo that only works in one of them is a demo that breaks on the person
+    who just cloned it, which is the only person it exists for.
+    """
+    for candidate in (ROOT / "examples", ROOT.parent / "examples"):
+        if (candidate / "beige-saas.mood").is_file():
+            return candidate
+    return ROOT / "examples"
+
+
+EXAMPLES = _examples_dir()
 
 BOLD = "\033[1m"
 DIM = "\033[2m"
@@ -234,13 +254,36 @@ def cmd_run(args) -> int:
             print(f"{paint('lens ', DIM)}  {result.lens}")
             for line in render_result(result, sys.stdout):
                 print(line)
-        unavailable = [r for r in results if r.state == "unavailable"]
-        if unavailable:
-            print()
-            print(paint(f"{len(unavailable)} lens(es) could not run — that is not an approval.", DIM))
 
-    if args.strict_lenses and any(r.state == "unavailable" for r in results):
+    unavailable = [r for r in results if r.state == "unavailable"]
+    asked = set(args.only or [])
+    seen = {r.lens for r in results}
+    # Lens ids carry their version (`codex-critic@2026.11`), so match on the name.
+    def _results_for(name: str) -> list:
+        return [r for r in results if r.lens == name or r.lens.startswith(name + "@")]
+
+    missing_asked = sorted(name for name in asked if not _results_for(name))
+    unavailable_asked = sorted(
+        name for name in asked if any(r.state == "unavailable" for r in _results_for(name))
+    )
+    if unavailable or missing_asked:
+        print()
+        print(paint(f"{len(unavailable) + len(missing_asked)} lens(es) could not run — that is not an approval.", DIM))
+
+    # Asking for a review and getting none back is an error, not a pass — that is
+    # what `--allow-unavailable` exists to override. A plain run that happens to
+    # find no lenses still reports the gate's verdict: the format does not depend
+    # on lenses being installed.
+    anything = any(r.state != "unavailable" for r in results)
+    if (missing_asked or unavailable_asked) and not args.allow_unavailable:
+        print(paint(f"asked for {', '.join(missing_asked or unavailable_asked)}; it could not run.", DIM))
         return 5
+    if not anything:
+        print(paint("no lens produced a result.", DIM))
+    if args.strict_lenses and unavailable:
+        return 5
+    if args.strict_lenses and any(r.findings for r in results):
+        return 4
     return code
 
 
@@ -249,6 +292,16 @@ def cmd_demo(args) -> int:
     good = EXAMPLES / "home-automation.mood"
     slop = EXAMPLES / "beige-saas.mood"
     liar = ROOT / "lenses" / "fixtures" / "liar"
+    missing = [str(x) for x in (good, slop, liar / "lens.json") if not x.exists()]
+    if missing:
+        print("This checkout is missing what the demo uses:")
+        for m in missing:
+            print(f"  {m}")
+        print()
+        print("Everything else still works — `list`, `run <board>`, `show <pack>`.")
+        print("The demo needs the example boards and the lying-pack fixture, which")
+        print("live in the source repo; the published mirror carries them too.")
+        return 1
 
     print(paint("1. The same lens, two boards. It is not a rubber stamp.", BOLD))
     tells = registry.resolve("tells", [str(PACKS)])
@@ -285,10 +338,24 @@ def cmd_demo(args) -> int:
 
     print()
     print(paint("4. A pack that needs something this machine may not have.", BOLD))
-    spec = registry.resolve("claude-design", [str(PACKS)])
-    result = runner.run(spec, current)
+    print()
+    print("  Point it at nothing and it names the first thing it is missing:")
+    saved = os.environ.pop("CLAUDE_SKILLS_DIR", None)
+    saved_mood = os.environ.pop("MOODLENS_SKILLS_DIR", None)
+    try:
+        spec = registry.resolve("claude-design", [str(PACKS)])
+        result = runner.run(spec, current)
+    finally:
+        if saved is not None:
+            os.environ["CLAUDE_SKILLS_DIR"] = saved
+        if saved_mood is not None:
+            os.environ["MOODLENS_SKILLS_DIR"] = saved_mood
     for line in render_result(result, sys.stdout):
-        print(line)
+        print("  " + line)
+    print()
+    print("  Give it a folder and it names the next thing — on most machines, a login.")
+    print("  Either way the exit code is not 4, and a lens that did not run was never")
+    print("  counted as a pass.")
     print(paint("  → one example of a skill pack. Nothing needs it; run the packs you have.", DIM))
     return 0
 
@@ -315,7 +382,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--profile", help="also run the gate; the exit code comes from here")
     p.add_argument("--json", action="store_true")
     p.add_argument("--quiet", action="store_true", help="hide the lenses that had nothing to say")
-    p.add_argument("--strict-lenses", action="store_true", help="exit 5 if any lens could not run")
+    p.add_argument("--strict-lenses", action="store_true",
+                   help="exit 5 if any lens could not run, 4 if any reported something")
+    p.add_argument("--allow-unavailable", action="store_true",
+                   help="say yes to a review that did not happen (exit 0 instead of 5)")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("demo", help="the guided tour")

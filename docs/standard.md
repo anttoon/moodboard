@@ -1,7 +1,7 @@
 # A moodboard standard for humans and LLMs
 
 Working note, 2026-12-01. This is the standard-level view. The appendix
-`workflows.md` is one worked example (a designer's loop) studied in
+`moodboard-workflows.md` is one worked example (a designer's loop) studied in
 detail; it is evidence, not the thesis.
 
 ---
@@ -107,8 +107,8 @@ the same refs, notes, profile and review; what changes is that `process`,
   unstated constraints) is as load-bearing as what is.
 - **Layered**: the kernel is the file and the three rules; strictness lives in
   optional profiles; every surface that touches a board is a replaceable adapter.
-  The boundary and the two end-case profiles are in `profiles.md`;
-  review and acceptance ride on git and CI, shown in `docs/review/`.
+  The boundary and the two end-case profiles are in `moodboard-profiles.md`;
+  review and acceptance ride on git and CI, shown in `docs/board-review/`.
 
 ## 6. Open questions
 

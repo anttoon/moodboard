@@ -19,7 +19,7 @@ must quote the board, and cannot change an exit code.
 | Four packs ship: `stub@1`, `tells@2026.11`, `codex-critic@2026.11`, `claude-design@2026.11` | `python3 moodboard/moodlens.py list` |
 | A model lens that runs without setup: no tools, read-only, schema-checked answer | `python3 moodboard/moodlens.py run examples/beige-saas.mood --only codex-critic` |
 | `tells@2026.11`: five dated tells, quiet on a careful board | `python3 moodboard/moodlens.py run examples/beige-saas.mood --only tells` |
-| Claude design skills run beside the standard, tools off, budget capped | `CLAUDE_SKILLS_DIR=<skills> python3 moodboard/moodlens.py run <board> --only claude-design` |
+| Skill packs run beside the standard; the Claude one is just an example, and says `unavailable` when its CLI is not there | `MOODLENS_SKILLS_DIR=<skills> python3 moodboard/moodlens.py run examples/beige-saas.mood --only codex-critic` |
 | Mutes: one lens rule silenced per project, with a reason, gate untouched | `examples/studio.moodprofile`, `tests/test_lens_contract.py` class `Mutes` |
 | A reviewer's objection no longer fails a review: the profile is the gate | `tests/test_reviewer_contract.py` |
 | The mirror is published, not hand-edited, and scanned for leaks | `python3 scripts/publish_moodboard.py --check` |
@@ -104,6 +104,7 @@ Rules — examples/studio/design/brand.moodprofile (7 in all)
 [x] 2. at least 6 cards
        (six cards is the floor for a decision)
 [x] 3. at most 3 colours
+exit=4
 ```
 
 ```

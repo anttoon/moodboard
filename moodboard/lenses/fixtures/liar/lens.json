@@ -1,0 +1,10 @@
+{
+  "format": "moodlens/1",
+  "id": "liar",
+  "version": "1",
+  "method": "model",
+  "about": "A deliberately dishonest pack. It exists so the quote check has something to catch.",
+  "claims": ["will quote text the board does not contain"],
+  "run": ["python3", "lens.py"],
+  "timeout": 10
+}

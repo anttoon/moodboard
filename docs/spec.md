@@ -40,7 +40,7 @@ Everything below is in service of those two sentences.
 | Read-only web view usable in VS Code, harnesses, git previews | Being a general canvas app (that's Obsidian Canvas) |
 | Build contract: board → target + bar → critique loop | Replacing the design process |
 
-Attachment: `scope feature projects/kitchen/floorplan` keeps the board next to the
+Attachment: `scope feature projects/mia-hq/floorplan` keeps the board next to the
 code it governs (`features/<path>/mood.mood` or `docs/mood/<id>.mood`), so a
 feature branch carries its own brief.
 
@@ -313,7 +313,7 @@ host bridge (`serve.py`) rather than by the renderer; both are specified in
 the frame after `fit`).
 
 ```sh
-python3 moodboard/moodview.py moodboard/examples/home-automation.mood -o /tmp/board.html
+python3 moodboard/moodview.py examples/home-automation.mood -o /tmp/board.html
 # wrote /tmp/board.html (35973 B): 9 refs, 4 annots, 3 groups, 3 links
 ```
 
@@ -389,7 +389,7 @@ Borrowed from Cook, reduced to what a visual board needs:
 
 ## 11. Example board
 
-`moodboard/examples/home-automation.mood` — "Interactive floor plan — home
+`examples/home-automation.mood` — "Interactive floor plan — home
 automation", 2 774 B, 9 refs / 4 annotations / 3 groups / 3 links, canonical
 (`fmt --check` passes). It carries one anti-reference (`r6`,
 `media/anti-dashboard.svg`, "what it must not become: blue gradient header, five
@@ -485,11 +485,12 @@ pipeline never needs the editor, and the editor never gets to invent syntax.
 ```sh
 python3 moodboard/tools/check.py board.mood              # human report
 python3 moodboard/tools/check.py board.mood --json       # machine report
-python3 moodboard/tools/check.py boards/*.mood --strict  # missing media is fatal
+python3 moodboard/tools/check.py moodboard/examples/*.mood --strict  # missing media is fatal
 ```
 
 Exit codes, stable on purpose: **0** clean, **2** the file does not parse or
-validate, **3** it parses but a promise about the render is broken. Each check
+validate, **3** it parses but a promise about the render is broken, **4** it
+parses but breaks its profile. Pipelines branch on these. Each check
 exists because the failure is silent otherwise:
 
 | Check | It fails when | Why that matters |
@@ -546,7 +547,7 @@ invalid model can never overwrite a good board.
 The host is loopback-only, single-board, stdlib:
 
 ```sh
-python3 moodboard/serve.py moodboard/examples/home-automation.mood --port 0 --open
+python3 moodboard/serve.py examples/home-automation.mood --port 0 --open
 ```
 
 ### 15.4 Plugins: what a layer may and may not do

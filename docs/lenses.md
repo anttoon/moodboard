@@ -18,9 +18,9 @@ So: the profile stays the gate, and opinions live in **lenses**.
 
 ```
 $ python3 moodboard/moodlens.py run examples/beige-saas.mood \
-    --profile moodboard/examples/studio.moodprofile --only tells
+    --profile examples/studio.moodprofile --only tells
 board  examples/beige-saas.mood
-gate   moodboard/examples/studio.moodprofile
+gate   examples/studio.moodprofile
   ok   parse        6 refs, 2 annots
   FAIL profile      require by.human >= 3 [by.human] refs placed by 'human' is 0,
                     needs >= 3 — at least three refs placed by a person
@@ -41,6 +41,7 @@ lens   tells@2026.11
     muted by the profile: T02
 $ echo $?
 4
+exit=4
 ```
 
 The 4 came from the gate, because a person placed none of the refs. The lens had
@@ -56,9 +57,11 @@ usually has.
 **A lens never approves.** A lens result is `reported`, `nothing` or
 `unavailable`. There is no `ok` and no `approved`, because the interesting failure
 is a reviewer that could not run and whose silence then reads as consent. A lens
-that did not run says *unavailable* and is printed in the output. If you want that
-to fail a pipeline anyway, `--strict-lenses` asks for it explicitly, and it fails
-with 5, never with the gate's 4.
+that did not run says *unavailable*, is printed in the output, and the run exits
+**5** when it is the lens you asked for with `--only` — or when no lens produced
+anything at all. `--allow-unavailable` is the explicit way to say "I know this
+machine has no lenses; the gate is all I wanted". `--strict-lenses` goes further
+and treats *any* unavailable lens as 5, and any finding as 4.
 
 **A lens never gates.** Nothing in `moodlens.py` returns an exit code for a
 finding. The gate is the profile. A lens that could block a merge would let
@@ -240,6 +243,7 @@ Point a model-backed pack at one and it applies it:
 ```sh
 MOODLENS_SKILLS_DIR=~/skills/antislop \
   python3 moodboard/moodlens.py run board.mood --only codex-critic
+# exit 5 on a machine without that directory: the lens you asked for did not run
 ```
 
 Nothing about that directory is known to the format. Run the same board through the

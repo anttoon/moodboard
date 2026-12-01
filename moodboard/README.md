@@ -9,6 +9,7 @@ different owners.
 |---|---|---|
 | **The board** | `examples/home-automation.mood`, `examples/media/` | what you commit, review and build against |
 | **Format + gate** | `moodfmt.py`, `tools/check.py` | pipelines, pre-commit, CI — no browser needed |
+| **Profiles + review** | `moodprofile.py`, `moodreview.py` | the rules a board is judged by, and the review of a change |
 | **Read-only renderer** | `moodview.py` (default `interactive`) | handing a board to a person: pinch, wheel, pan |
 | **Scriptless renderer** | `moodview.py --mode static` | git previews, chat previews, print, VS Code (no gestures) |
 | **Live + edit renderer** | `moodview.py --mode interactive\|edit`, `serve.py`, `editor.js` | sitting at the board yourself |
@@ -16,25 +17,34 @@ different owners.
 ## The commands
 
 ```sh
-# 1. commit this, next to media/
-python3 moodfmt.py new my-board --title "My board" --scope feature --out board.mood
+# 1. make a board — a board is one text file, so this is the whole setup
+python3 moodboard/moodfmt.py new my-board --title "My board" --scope "feature" --out board.mood
 
-# 2. gate it — exit 0 clean, 2 unparseable, 3 a render promise broke
-python3 tools/check.py board.mood
-python3 tools/check.py board.mood --json --strict
+# 2. gate a shipped board — exit 0 clean, 2 unparseable,
+#    3 a render promise broke, 4 it breaks its profile
+python3 moodboard/tools/check.py examples/home-automation.mood
+python3 moodboard/tools/check.py examples/home-automation.mood --json --strict
+
+# 2b. the same verdict against rules you wrote down, with the finding quoted
+python3 moodboard/moodreview.py check examples/home-automation.mood --profile examples/studio.moodprofile
 
 # 3a. the view you hand to someone: pinch and wheel zoom, two-finger pan
-python3 moodview.py board.mood -o board.html
+python3 moodboard/moodview.py examples/home-automation.mood -o board.html
 
 # 3b. scriptless, networkless, images inlined — for git, chat and print previews
-python3 moodview.py board.mood -o board.html --mode static
+python3 moodboard/moodview.py examples/home-automation.mood -o board.html --mode static
 
 # 3c. edit it in the browser, writing back to the file through the host
-python3 serve.py board.mood --open
+python3 moodboard/serve.py board.mood --open
 
 # add layers
-python3 moodview.py board.mood -o board.html --plugin moodboard.plugins.palette_strip
+python3 moodboard/moodview.py examples/home-automation.mood -o board.html --plugin moodboard.plugins.palette_strip
 ```
+
+Five minutes, verified end to end, with the writing of a profile and a review:
+[`docs/quickstart.md`](docs/quickstart.md). If your agent was pointed at this
+repository and asked to evaluate it, [`AGENTS.md`](AGENTS.md) is the list of
+checks it should run and the verdicts to compare.
 
 ## What the tooling contains, and how it is validated
 
@@ -49,6 +59,11 @@ and every annotation carrying words.
 `tests/test_moodboard_tooling.py` covers the gate, the plugin contract, and the
 edit host end to end — including that an invalid model is rejected with the file
 untouched.
+
+Run the suite from the repository root with the discovery command
+`python3 -m unittest discover -s tests -t .`. The editor test drives a real
+browser and takes about six minutes; everything else is under a minute. No
+setup, no network, no API key.
 
 The editor never writes `.mood` text. It posts a model, and `serve.py` runs
 `moodfmt.from_dict` → `moodfmt.serialize` → `moodfmt.parse` before it writes:

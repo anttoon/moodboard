@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""A stand-in for the claude CLI, so the bridge can be tested without a login.
+
+It answers in the envelope ``claude --output-format json`` produces, which is the
+only part of the CLI the bridge depends on. FAKE_CLAUDE_MODE picks the answer:
+
+    ok     one finding quoting real board text
+    lie    one finding quoting text that is not there
+    error  a failed login, exit 1, is_error true (what an expired token looks like)
+    prose  a chatty answer with no JSON (what "no --json-schema" invites)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+mode = os.environ.get("FAKE_CLAUDE_MODE", "ok")
+
+if mode == "error":
+    print(
+        json.dumps(
+            {
+                "type": "result",
+                "subtype": "success",
+                "is_error": True,
+                "result": "Failed to authenticate. API Error: 401 OAuth access token has expired.",
+            }
+        )
+    )
+    raise SystemExit(1)
+
+if mode == "prose":
+    print(json.dumps({"type": "result", "is_error": False, "result": "The board is nice, but the palette..."}))
+    raise SystemExit(0)
+
+quote = "#F7F3EC" if mode == "ok" else "a colour that is not on this board"
+answer = {
+    "body": "the palette is a default, not a decision",
+    "findings": [
+        {
+            "rule": "C01",
+            "subject": "palette",
+            "message": "Two of the four colours are the same cream at different brightness. Keep one and give the other a job.",
+            "quote": quote,
+            "severity": "warning",
+        }
+    ],
+}
+print(
+    json.dumps(
+        {
+            "type": "result",
+            "subtype": "success",
+            "is_error": False,
+            "result": "```json\n" + json.dumps(answer) + "\n```",
+            "total_cost_usd": 0.01,
+        }
+    )
+)

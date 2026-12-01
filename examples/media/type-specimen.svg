@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+<rect width="1200" height="800" fill="#f3ede4"/>
+<text x="70" y="300" font-family="Helvetica Neue, Inter, Arial, sans-serif" font-size="150"
+      font-weight="700" letter-spacing="-6" fill="#14171a">Floor plan</text>
+<text x="74" y="380" font-family="Helvetica Neue, Inter, Arial, sans-serif" font-size="34"
+      letter-spacing="6" fill="#c4703f">ROOMS AS PLACE</text>
+<g stroke="#14171a" stroke-width="1" opacity="0.18">
+  <line x1="70" y1="430" x2="1130" y2="430"/>
+</g>
+<g font-family="Helvetica Neue, Inter, Arial, sans-serif" fill="#2b2621" font-size="22" opacity="0.8">
+  <text x="70" y="490">13 / 15 numeric labels, tabular</text>
+  <text x="70" y="530">600 weight titles, 400 body, no 300</text>
+  <text x="70" y="570">caps only at 11px with 0.04em tracking</text>
+</g>
+<rect x="70" y="640" width="120" height="6" fill="#c4703f"/>
+<rect x="206" y="640" width="120" height="6" fill="#7a8b7f"/>
+<rect x="342" y="640" width="120" height="6" fill="#14171a"/>
+</svg>

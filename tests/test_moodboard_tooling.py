@@ -610,11 +610,13 @@ class NewCommand(Fixture):
         # run it in one scratch dir, with the real scripts and a tools/ link
         work = Path(tempfile.mkdtemp(prefix="moodreadme-"))
         self.addCleanup(shutil.rmtree, work, True)
-        (work / "tools").symlink_to(MOODBOARD / "tools")
+        # The README is written for the repo root: `moodboard/…` paths, and
+        # example boards under `examples/`.
+        (work / "examples").symlink_to(MOODBOARD / "examples")
         for command in commands:
             with self.subTest(command=command):
                 argv = shlex.split(command)
-                script = MOODBOARD / argv[1]
+                script = ROOT / argv[1] if argv[1].startswith("moodboard/") else MOODBOARD / argv[1]
                 if script.name == "serve.py":
                     argv.append("--help")  # never open a browser from a test
                 done = subprocess.run(

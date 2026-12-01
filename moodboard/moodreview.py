@@ -77,9 +77,23 @@ __all__ = [
 # ---------------------------------------------------------------------------
 
 
+def _read(path: str, what: str) -> str:
+    """Read a path the user named, or say which one is missing."""
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise moodfmt.MoodError(0, f"no such {what}: {path}") from exc
+
+
+def _load(path: str):
+    if not Path(path).is_file():
+        raise moodfmt.MoodError(0, f"no such board: {path}")
+    return moodfmt.load(path)
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
-    board = moodfmt.load(args.board)
-    rules = parse_profile(Path(args.profile).read_text(), args.profile)
+    board = _load(args.board)
+    rules = parse_profile(_read(args.profile, "profile"), args.profile)
     findings = check(board, rules)
     for f in findings:
         print(format_finding(args.board, f))
@@ -188,8 +202,8 @@ def _question(rule: Rule) -> str:
 
 def _cmd_checklist(args: argparse.Namespace) -> int:
     """The same rules, as questions a person can answer without a terminal."""
-    board = moodfmt.load(args.board)
-    rules = parse_profile(Path(args.profile).read_text(), args.profile)
+    board = _load(args.board)
+    rules = parse_profile(_read(args.profile, "profile"), args.profile)
     findings = check(board, rules)
     print(f"Checklist — {args.board}")
     print(f"Rules — {args.profile} ({len(rules)} in all)\n")

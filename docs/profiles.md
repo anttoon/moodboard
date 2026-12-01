@@ -1,6 +1,6 @@
 # Profiles and adapters: one standard, two ends of the spectrum
 
-Companion to `standard.md`. That file argues *what* the standard is.
+Companion to `moodboard-standard.md`. That file argues *what* the standard is.
 This one fixes *where its boundary is*, so the same board can serve a 75-year-old
 with a chat window and a studio that can be fired for the wrong hex.
 

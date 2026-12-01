@@ -2,8 +2,8 @@ mood/1 home-automation-floorplan
 
 [meta]
 title Interactive floor plan — home automation
-scope feature projects/kitchen/floorplan
-owner studio
+scope feature projects/mia-hq/floorplan
+owner human
 date 2026-11-29
 
 [brief]

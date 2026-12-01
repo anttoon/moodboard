@@ -25,10 +25,28 @@ import moodprofile  # noqa: E402
 BOARD = ROOT / "examples" / "studio" / "boards" / "invitation.mood"
 DOCS = ROOT / "docs"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _layout import doc  # noqa: E402
+
+
+HEREDOC_RE = re.compile(r"<<-?'?([A-Z]+)'?\n(.*?)\n\1\n", re.S)
+
 
 def profile_blocks(text: str) -> list[str]:
+    """Every fenced block that is a profile — including one written by a heredoc.
+
+    `quickstart.md` teaches the profile as a shell step (`cat > design/brand.moodprofile
+    <<'EOF' … EOF`) because that is how a reader saves it, and a profile in a
+    tutorial has to be the thing they end up with, not a fragment beside it.
+    """
     blocks = re.findall(r"```[a-z]*\n(.*?)```", text, re.S)
-    return [b for b in blocks if "[require]" in b or "[forbid]" in b]
+    found: list[str] = []
+    for block in blocks:
+        if "[require]" not in block and "[forbid]" not in block:
+            continue
+        heredoc = HEREDOC_RE.search(block)
+        found.append(heredoc.group(2) if heredoc else block)
+    return found
 
 
 class DocExamplesParse(unittest.TestCase):
@@ -48,7 +66,7 @@ class DocExamplesParse(unittest.TestCase):
         self.assertGreaterEqual(checked, 2, "expected at least two runnable profile examples in the docs")
 
     def test_the_sketch_is_labelled_as_one(self) -> None:
-        text = (DOCS / "profiles.md").read_text()
+        text = doc("moodboard-profiles.md").read_text()
         sketches = [b for b in profile_blocks(text) if "sketch" in b.strip().splitlines()[0].lower()]
         self.assertTrue(sketches, "a block that is not a real profile has to say so in its first line")
 

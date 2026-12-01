@@ -2,7 +2,7 @@
 """Generate the demo moodboard's reference plates as SVG (no image dependencies).
 
 These stand in for real photo references in the example board so the example is
-self-contained and offline. Run:  python3 moodboard/examples/make_media.py
+self-contained and offline. Run:  python3 examples/make_media.py
 """
 
 from pathlib import Path

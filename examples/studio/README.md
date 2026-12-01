@@ -24,7 +24,7 @@ out/1-changes-requested.html                          → the "before" packet
 out/2-approved.html                                   → the "after" packet
 ```
 
-The two published packets in `docs/review/` were produced by this script.
+The two published packets in `docs/board-review/` were produced by this script.
 If they ever disagree with it, the script is right and the packets are stale.
 
 ## Files

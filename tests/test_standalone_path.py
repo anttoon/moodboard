@@ -17,7 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 sys.path.insert(0, str(ROOT / "moodboard"))
-STUDIO = ROOT / "examples" / "studio"
+sys.path.insert(0, str(ROOT / "tests"))
+from _layout import doc as doc_path, studio as _studio_dir  # noqa: E402
+
+STUDIO = _studio_dir()
 FIX = ROOT / "tests" / "fixtures" / "studio"
 
 CASES = [
@@ -116,8 +119,8 @@ class GeneratedDocs(unittest.TestCase):
                 "examples/studio/design/brand.moodprofile",
             ]
         )
-        doc = (ROOT / "docs" / "checklist.md").read_text()
-        blocks = [b.strip("\n") for b in doc.split("```")]
+        page = doc_path("moodboard-checklist.md").read_text()
+        blocks = [b.strip("\n") for b in page.split("```")]
         published = [b for b in blocks if b.startswith("Checklist — ")]
         self.assertEqual(len(published), 1, "the page should carry exactly one generated block")
         self.assertEqual(published[0], proc.stdout.strip("\n"), "regenerate docs/checklist.md")

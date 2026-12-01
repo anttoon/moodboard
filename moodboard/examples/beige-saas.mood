@@ -1,0 +1,35 @@
+mood/1 beige-saas-landing
+
+[meta]
+title SaaS landing — analytics for teams
+scope feature marketing/home
+owner human
+date 2026-12-01
+
+[brief]
+intent A calm, premium landing page that makes analytics feel effortless for busy teams
+palette #F7F3EC #EFE7DA #1C1C1C #C4703F
+type Inter, everywhere, one weight ramp
+scale 8px rhythm, 16px radius, generous whitespace
+density airy, lots of breathing room between sections
+do keep it clean, modern and generous
+motion subtle fade on scroll
+
+[refs]
+r1 color @80,64 420x320 #F7F3EC by=llm prio=5 tags=background "warm premium background"
+r2 color @546,64 420x320 #EFE7DA by=llm prio=5 tags=surface "soft elegant surface"
+r3 text @1012,64 420x320 - by=llm prio=5 tags=copy "Clean, modern, premium analytics for teams"
+r4 text @80,472 420x320 - by=llm prio=4 tags=copy "Simple, powerful, beautiful reporting"
+r5 color @546,472 420x320 #C4703F by=llm prio=5 tags=accent "warm accent that feels human"
+r6 text @1012,472 420x320 - by=llm prio=4 tags=copy "Effortless insights, delightful experience"
+
+[annots]
+a1 r3 box 40,40,340,120 "make it feel premium"
+a2 r6 box 40,40,340,120 "softer, more human"
+
+[groups]
+g1 colour r1,r2,r5 "the palette"
+g2 words r3,r4,r6 "the promise"
+
+[links]
+l1 r5 -> r1 "the accent is the only colour with any temperature in it"
