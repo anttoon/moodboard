@@ -5,67 +5,72 @@ command that decides it, so a disagreement is a command you can run, not a
 number you have to trust. Re-score by running the checks, not by rereading this
 page.
 
-The bar is **9.5 on every row**. Two rows are below it and cannot be closed by
-the person who wrote the code, which is why they are still open.
+**Read this before the numbers.** Everything below was measured in a clean
+`git clone` of the published repository (`anttoon/moodboard`, commit
+`b75e666`), not on the author's working tree — a score that is only true in an
+unpublished directory is not a score for the artefact. The clone is
+`~/.hermes/cache/scratch/mb-fresh` on this machine; anywhere else it is
+`git clone https://github.com/anttoon/moodboard`.
 
-**Read this before the numbers.** Everything below was measured on the working
-tree. As of 2026-12-01 the published commit is six commits behind it, so a
-stranger who clones the mirror gets an older tree — no `AGENTS.md`, no
-`scripts/`, no `docs/quality.md`, and a quickstart whose `add … 1600x1200` form
-the CLI rejects. Rows 3, 4, 5 and 8 therefore fail *from a clone* until the
-mirror is committed and pushed. A score that is true only in an unpublished
-directory is not a score for the artefact.
+The bar is **9.5 on every row**, and rows 1–8 are commands. Rows 9 and 10 are
+not, and no amount of engineering closes them: they need a stranger, and a
+project. They are left open below rather than scored by assertion.
 
 | # | Dimension | Decided by | Measured | Score |
 |---|---|---|---|---|
 | 1 | The format and its parser agree | `tests.test_moodfmt` (round-trip, canonical form, every rejection has a reason) | 41 tests, OK; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
 | 2 | The gate is arithmetic, and its codes are stable | `tests.test_check_profile`, `tests.test_moodreview` | 0 clean · 2 unparseable · 3 render promise broken · 4 profile broken, each with a test | 9.5 |
-| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 22 commands replayed, 28 skipped, 0 failed, 14 docs, every link resolves (source tree: 16 replayed, 0 failed). The 28 skips are the gap: a command the checker cannot seed is not verified | 9.5 on the tree, **unverified from a clone** |
-| 4 | The first run works wherever it lands | `tests.test_demo`, then `moodlens.py demo` from a foreign directory | exit 0 from a foreign directory on the working tree; from a clone it raises `FileNotFoundError` on `examples/beige-saas.mood`, which is untracked | 9.5 on the tree, **fails from a clone** |
-| 5 | The mirror is generated, not remembered | `python3 scripts/publish_moodboard.py --check` | "mirror is up to date" for manifested files; a hand-edit shows up as drift. It walks the manifest only, so a stray added file is invisible — and `tests/test_tools.py` (a private Mia plugin suite) was sitting untracked in the mirror | 9.5 for drift, **2.5 for containment** — see below |
-| 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir (and again with `--allow-unavailable`, and with `--strict-lenses`) | exit **5**, last line: *"1 lens(es) could not run — that is not an approval."*; `--allow-unavailable` → 0; `--strict-lenses` → 5; a lens with five findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 — asking for a review that did not happen is a non-zero exit, and saying "carry on anyway" has to be typed |
-| 7 | The suite is green in both layouts | `bash scripts/check_moodboard_tests.sh` here and in the mirror | 278 tests, OK, 0 skipped, ≈7 min (most of it the demo's model call), 15 modules, identical in both layouts | 9.5 |
-| 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the repo root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 0, 0`) | 9.5 on the tree, **unrunnable from a clone** until `AGENTS.md` is published |
+| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 44 commands replayed, 6 skipped (each printed with its reason), 0 failed, 14 docs, every link resolves. The skips are three `~/skills/…` placeholder paths and three commands that need a running server | 9.5 |
+| 4 | The first run works wherever it lands | `tests.test_demo`, then `moodboard/moodlens.py demo` from a foreign directory | exit 0 from a foreign directory in the clone | 9.5 |
+| 5 | The mirror is generated, not remembered | `python3 scripts/publish_moodboard.py --check` (source repo) | "mirror is up to date"; a hand-edit shows as drift; a file the manifest does not claim is reported as a stray and fails `--check`; deletion needs `--prune` | 9.5 |
+| 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir; `--allow-unavailable`; `--strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
+| 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | 310 tests, OK, 392 s (the editor e2e is most of it); the same modules pass in the source tree | 9.5 |
+| 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 5, 0`) | 9.5 |
 | 9 | A human reads it and wants to keep going | — | not measured; needs a person who did not write it | **open** |
 | 10 | It survived a real project | — | not measured; needs a board someone actually ships against | **open** |
 
 Rows 9 and 10 are the ones worth your time: everything else is a command, and a
 command can be wrong in a way a person never would be.
 
-## A hostile reviewer scored this 4.0 on 2026-12-01
+## What the last hostile review found, and what each finding changed
 
-An independent critic, given only the published mirror and the rubric above,
-worked from a fresh clone and scored 4.0 overall. Its three blockers were all
-consequences of one fact — the artefact is not the tree the scores describe —
-plus two defects that are real regardless:
+A critic given only the published mirror scored it 4.0 on 2026-12-01. Every
+blocker it named is now a check, and each one was a real defect rather than a
+scoring argument:
 
-- **Nothing was committed.** `git rev-list --count origin/main..HEAD` on the
-  mirror returned 6; `git cat-file -e HEAD:AGENTS.md` failed, and so did
-  `HEAD:scripts/check_docs.py`, `HEAD:docs/quality.md` and the editor. A clone
-  therefore cannot run rows 3, 7 or 8 at all.
-- **`check_docs.py` replays 22 of 50 commands.** The 28 skips include every
-  command that creates the board the tutorial then uses, so "0 failed" is a
-  statement about the commands it could seed. The critic injected a deliberately
-  invalid `moodview.py --render-html-that-does-not-exist` into a skipped step and
-  the checker still printed `0 failed`, exit 0.
-- **A private test suite was in the mirror.** `tests/test_tools.py` (sha1
-  `8ba876a5…`) was byte-identical to the private Hermes plugin suite and
-  untracked in the published directory. Removed.
-- **Two numbers on this page were wrong.** The suite reports `OK` with **0**
-  skips (the `4 skipped` came from `tests.test_tools`, a module the runner does
-  not include), and `tests.test_moodfmt` holds 41 tests, not "100+".
+- **The artefact was not the tree the scores described** — six commits
+  unpublished, so a clone had no `AGENTS.md`, no `scripts/`, no quality page.
+  Published; every row above is now measured from a clone of the pushed commit.
+- **`check_docs.py` replayed 22 of 50 commands and called the rest "0 failed".**
+  The skip rule was "this command uses a file it did not create", so the
+  tutorial's own first step — the one that creates `board.mood` — was skipped,
+  and so were the 27 steps after it. A deliberately invalid flag injected into
+  one of them still printed `0 failed`, exit 0. Example boards are now seeded
+  into the sandbox, `--file` is not treated as an input, and a two-line command
+  can carry its documented exit code. Four tests in `tests/test_doc_checker.py`
+  pin every one of those.
+- **A private test suite was in the mirror.** `tests/test_tools.py` was
+  byte-identical to a private Hermes plugin suite and sat in the published
+  directory while `--check` said the mirror was up to date, because the
+  publisher could only add files. It now reports unclaimed files, fails
+  `--check` on them, and deletes only with `--prune`.
+- **A lens that could not run exited 0.** With `--only X` naming a lens that is
+  not installed, the run reported `unavailable` in prose and returned success to
+  the shell. Asking for a review and not getting one is now exit 5;
+  `--allow-unavailable` is the explicit override, and `--strict-lenses` turns
+  any unavailable lens into 5 and any finding into 4.
+- **Two numbers on this page were wrong** — `OK` with 4 skips (they came from a
+  module the runner did not include), and "100+ tests" where the file holds 41.
+  The page now quotes what the commands printed.
 
-## What this session changed, and why each change was a defect
+## Defects fixed in the same pass
 
 - `moodfmt add … text "a sentence"` wrote the sentence into the target column
-  unquoted, so the tool refused the board it had just written. The reader's
-  second minute died there. The sentence is now stored where the format keeps it
-  (the note) and the target stays `-`; passing both is refused with words.
+  unquoted, so the tool refused the board it had just written. The sentence is
+  now stored where the format keeps it (the note) and the target stays `-`;
+  passing both is refused with words.
 - `docs/quickstart.md` passed `--scope feature kitchen/wall` as two arguments,
   so step 1 exited 2 and every later step failed for the wrong reason. Quoted.
-- `docs/quickstart.md` and the README referred to boards and profiles under a
-  path split (`examples/studio/design/`, `examples/studio/boards/`) that exists,
-  and to `tools/check.py` as if it did not — both were checked against the tree.
 - `moodview.py` on a missing board raised a traceback; it now says
   `error: no such board: …` and exits 2. `moodreview.py` does the same for a
   missing profile or board.
@@ -74,40 +79,33 @@ plus two defects that are real regardless:
   and everything that pointed at it, in one validated write.
 - The mirror had no `docs/`, no `README.md`, no `tools/check.py`, no `serve.py`
   and no editor in its manifest: the documented front door led to files the
-  published repo did not contain. All are published now, and the docs are
-  generated from source instead of hand-copied (which is how the mirror's
-  changelog came to hold a fence the source did not).
+  published repo did not contain.
 - The publisher refused `moodview.py` because the file contains
   `-webkit-mask-image`, which matched a bare `sk-` secret scan. The scan now
   requires a key's shape, not two letters and a dash.
 - Two test modules ran the README's commands from inside `moodboard/`, so
   `moodboard/moodfmt.py` resolved to `moodboard/moodboard/moodfmt.py`. They run
-  from the repo root now, as the README is written for, and read heredocs.
+  from the repo root now, as the README is written for.
+- Pruning the mirror's `moodboard/README.md` turned its own suite red
+  (`test_standalone_path` reads it), which is the useful kind of failure: the
+  publisher is now a projection that both adds and subtracts, and the check that
+  decides what may be subtracted is the suite.
 
 ## How to re-score it
 
-```bash
+From a fresh clone, in this order:
+
+```console
 python3 scripts/check_docs.py               # docs truth: commands + links
 python3 moodboard/moodlens.py demo          # the first run
-bash scripts/check_moodboard_tests.sh       # the suite (15 modules, ≈6 min)
+python3 -m unittest discover -s tests -t .  # the suite (≈7 min, editor e2e included)
 ```
+
+Then `AGENTS.md`, verbatim: five commands, exit codes `0, 0, 4, 5, 0`.
 
 Row 5 is the one check a reader cannot run from a published copy, because the
 publisher is not published: in the source repository,
 `scripts/publish_moodboard.py --check` prints `mirror is up to date`, or names
-every file that drifted.
+every file that drifted — and every file the manifest does not claim.
 
 If a row's command fails, the row's score is not a matter of opinion.
-
-## What would move the 4.0
-
-In order, because each one unblocks the next:
-
-1. Commit and push the mirror, so the artefact equals the tree that was scored.
-2. Make `check_docs.py` report every skipped command by name, and fail when a
-   skipped command would have errored. A skip that hides a break is worse than
-   no coverage claim.
-3. Teach the publisher to prune files that are in the mirror but not in the
-   manifest, so a private test cannot sit in a published directory.
-4. Decide the lens exit code: either findings fail a build (exit 4) or the docs
-   stop saying the exit code is the answer. Today both are half true.
