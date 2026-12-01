@@ -266,8 +266,10 @@ def cmd_run(args) -> int:
     unavailable_asked = sorted(
         name for name in asked if any(r.state == "unavailable" for r in _results_for(name))
     )
-    if unavailable or missing_asked:
+    if missing_asked or unavailable_asked:
         print()
+        print(paint(f"asked for {', '.join(missing_asked or unavailable_asked)}; it could not run.", DIM))
+    if unavailable or missing_asked:
         print(paint(f"{len(unavailable) + len(missing_asked)} lens(es) could not run — that is not an approval.", DIM))
 
     # Asking for a review and getting none back is an error, not a pass — that is
@@ -276,7 +278,6 @@ def cmd_run(args) -> int:
     # on lenses being installed.
     anything = any(r.state != "unavailable" for r in results)
     if (missing_asked or unavailable_asked) and not args.allow_unavailable:
-        print(paint(f"asked for {', '.join(missing_asked or unavailable_asked)}; it could not run.", DIM))
         return 5
     if not anything:
         print(paint("no lens produced a result.", DIM))
