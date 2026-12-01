@@ -26,12 +26,12 @@ is the gate, and a reviewer argues behind a fixed contract.
 | Physical-product boards: `process`, `tolerance`, `budget` in the brief | `examples/studio/boards/doser.mood`, `tests/test_hardware_board.py` |
 | CI gate + CODEOWNERS | `.github/workflows/boards.yml` |
 | The whole story, replayable in a temp repo | `examples/studio/replay.sh --keep` |
+| CI gate on a real pull request | [pull/1](https://github.com/anttoon/moodboard/pull/1): [failed on the board](https://github.com/anttoon/moodboard/actions/runs/46657394400) with three findings, [passed after the fix](https://github.com/anttoon/moodboard/actions/runs/46657856153) |
 
 ### exists but unproven
 
 | Thing | What would prove it |
 | --- | --- |
-| The CI gate on a real pull request | A PR whose first commit breaks the profile and whose second fixes it — green in GitHub, not just locally |
 | The model reviewer on a real board | A recording of one model run producing valid JSON; today only the contract and the fail-closed path are tested |
 | A third party using the format | Someone else's board, not written by this repository |
 
