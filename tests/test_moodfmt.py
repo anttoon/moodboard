@@ -292,9 +292,8 @@ class MetaValueFidelityTests(unittest.TestCase):
         self.round_trip('title "two\\nlines"', 'intent "first\\nsecond"')
 
     def test_a_hazardous_value_is_written_quoted(self) -> None:
-        board = moodfmt.parse(
-            f"mood/1 probe\n\n{section('meta', 'title \"  padded  \"')}{section('brief', 'intent probe board')}"
-        )
+        padded = 'title "  padded  "'  # not inside an f-string: Python 3.11 forbids a backslash there
+        board = moodfmt.parse("mood/1 probe\n\n" + section("meta", padded) + section("brief", "intent probe board"))
         self.assertIn('title "  padded  "', moodfmt.serialize(board).splitlines())
 
 

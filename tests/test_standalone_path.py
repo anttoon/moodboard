@@ -102,7 +102,7 @@ class GeneratedDocs(unittest.TestCase):
         proc = run(["moodboard/moodreview.py", "checklist", str(board), "--profile", str(profile)])
         lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("[x] ") or ln.startswith("[ ] ")]
         self.assertEqual(len(lines), len(rules))
-        numbers = [int(ln.split()[1].rstrip(".")) for ln in lines]
+        numbers = [int(ln[4:].split(".")[0]) for ln in lines]
         self.assertEqual(numbers, list(range(1, len(rules) + 1)))
 
     def test_the_published_checklist_is_current(self) -> None:
