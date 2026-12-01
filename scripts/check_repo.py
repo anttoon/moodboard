@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Check the published tree for things a stranger should not receive.
+
+The publisher decides what *arrives*; this decides what must not be here. It is
+the half a reader can run, because it needs nothing but the clone:
+
+    python3 scripts/check_repo.py            # 0 clean, 1 findings
+
+What it refuses, and why each one is a real failure rather than tidiness:
+
+  * a tracked file that is build litter (``__pycache__``, ``*.pyc``, ``.DS_Store``,
+    ``node_modules/``) — it is not part of the artefact and it changes with the
+    machine that ran the tools;
+  * an absolute home path (a leading slash, then ``Users`` or ``home``, then a
+    user name) inside a tracked text file — a reader cannot reproduce a path that
+    only exists on the author's machine, and it tells them who the author is;
+  * something that looks like a credential — a private key header, an
+    ``sk-``-shaped key, or a long ``api_key=``/``token=`` assignment. The scan
+    requires a key's *shape*; a bare ``sk-`` inside CSS (``-webkit-mask-image``)
+    is not a finding, and the pattern is here so that mistake is not repeated;
+  * an empty file that is not a deliberate placeholder (``__init__.py``,
+    ``.gitkeep``) — usually a half-finished publish.
+
+Exit code is the only claim: 0 means the tree passed, 1 means it did not, and
+every finding prints its path and the rule it broke.
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+LITTER_PARTS = {"__pycache__", "node_modules", ".DS_Store", ".ipynb_checkpoints"}
+LITTER_SUFFIXES = {".pyc", ".pyo", ".orig", ".rej", ".swp"}
+ALLOWED_EMPTY = {"__init__.py", ".gitkeep", ".nojekyll", "py.typed"}
+
+HOME_PATH_RE = re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+/")
+PRIVATE_KEY_RE = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----")
+SK_KEY_RE = re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")
+ASSIGNED_SECRET_RE = re.compile(
+    r"(?i)\b(?:api[_-]?key|secret|token|password)\s*[=:]\s*['\"]?[A-Za-z0-9/+_-]{24,}"
+)
+TEXT_SUFFIXES = {
+    ".md", ".mood", ".moodprofile", ".py", ".js", ".json", ".yaml", ".yml",
+    ".txt", ".sh", ".html", ".css", ".svg", ".toml", ".cfg", ".ini",
+}
+MAX_BYTES = 2_000_000
+
+
+def tracked() -> list[str]:
+    done = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True
+    )
+    return [name for name in done.stdout.decode().split("\0") if name]
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in {"-h", "--help"}:
+        print((__doc__ or "").strip())
+        return 0
+    files = tracked()
+    if not files:
+        print("error: no tracked files — is this a git checkout?", file=sys.stderr)
+        return 2
+
+    findings: list[str] = []
+    for name in files:
+        path = ROOT / name
+        parts = set(Path(name).parts)
+        if parts & LITTER_PARTS or Path(name).suffix in LITTER_SUFFIXES:
+            findings.append(f"{name}: tracked build litter")
+            continue
+        if not path.is_file():
+            findings.append(f"{name}: tracked but missing from the tree")
+            continue
+        size = path.stat().st_size
+        if size > MAX_BYTES:
+            findings.append(f"{name}: {size} bytes — too large to be part of the format")
+            continue
+        if path.suffix not in TEXT_SUFFIXES:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if not text.strip() and path.name not in ALLOWED_EMPTY:
+            findings.append(f"{name}: empty file")
+        for match in HOME_PATH_RE.finditer(text):
+            findings.append(f"{name}: absolute home path {match.group(0)!r}")
+        if PRIVATE_KEY_RE.search(text):
+            findings.append(f"{name}: looks like a private key")
+        if SK_KEY_RE.search(text):
+            findings.append(f"{name}: looks like an sk- API key")
+        if ASSIGNED_SECRET_RE.search(text):
+            findings.append(f"{name}: looks like an assigned secret")
+
+    if findings:
+        for line in findings:
+            print(f"  FAIL  {line}")
+        print(f"\n{len(findings)} finding(s) in {len(files)} tracked file(s).", file=sys.stderr)
+        return 1
+    print(f"{len(files)} tracked files, nothing that must not be published.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

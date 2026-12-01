@@ -22,7 +22,7 @@ project. They are left open below rather than scored by assertion.
 | 2 | The gate is arithmetic, and its codes are stable | `tests.test_check_profile`, `tests.test_moodreview` | 0 clean · 2 unparseable · 3 render promise broken · 4 profile broken, each with a test | 9.5 |
 | 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 44 commands replayed, 0 failed, 14 docs, every link resolves; the 6 skips are printed by name with their reason (four placeholder paths, two commands that need a running server) | 9.5 |
 | 4 | The first run works wherever it lands | `tests.test_demo`, then `moodboard/moodlens.py demo` from a foreign directory | exit 0 from a foreign directory in the clone | 9.5 |
-| 5 | The mirror is generated, not remembered | `python3 scripts/publish_moodboard.py --check` (source repo) | "mirror is up to date"; a hand-edit shows as drift; a file the manifest does not claim is reported as a stray and fails `--check`; deletion needs `--prune` | 9.5 |
+| 5 | The tree holds nothing a stranger should not receive | `python3 scripts/check_repo.py` in the clone; `scripts/publish_moodboard.py --check` in the source repo | clone: `112 tracked files, nothing that must not be published` — litter, absolute home paths, key-shaped strings and stray files each fail it; source: "mirror is up to date", with unclaimed files reported as strays and deletion only under `--prune` | 9.5 |
 | 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir; `--allow-unavailable`; `--strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
 | 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | 310 tests, OK, 392 s (the editor e2e is most of it); the same modules pass in the source tree | 9.5 |
 | 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 5, 0`) | 9.5 |
@@ -97,15 +97,18 @@ From a fresh clone, in this order:
 
 ```console
 python3 scripts/check_docs.py               # docs truth: commands + links
+python3 scripts/check_repo.py               # nothing in the tree a stranger should not get
 python3 moodboard/moodlens.py demo          # the first run
 python3 -m unittest discover -s tests -t .  # the suite (≈7 min, editor e2e included)
 ```
 
 Then `AGENTS.md`, verbatim: five commands, exit codes `0, 0, 4, 5, 0`.
 
-Row 5 is the one check a reader cannot run from a published copy, because the
-publisher is not published: in the source repository,
+The one check a reader cannot run is the publisher itself, because it lives
+outside the published tree: in the source repository,
 `scripts/publish_moodboard.py --check` prints `mirror is up to date`, or names
 every file that drifted — and every file the manifest does not claim.
+`scripts/check_repo.py` is the published half of that: it applies to the tree you
+received, and it fails on litter, absolute home paths and key-shaped strings.
 
 If a row's command fails, the row's score is not a matter of opinion.
