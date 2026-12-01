@@ -43,10 +43,12 @@ Three rules hold the whole thing together:
 | `moodboard/moodreview.py` | `check`, `checklist`, `review`, `packet` — the reviewer's commands |
 | `moodboard/review_formats.py` | one `Review`, serialised as text, JSON, markdown, GitHub payload |
 | `moodboard/tools/check.py` | the pipeline gate: parse, render, payload, media, profile |
+| `moodboard/moodlens.py` | `list`, `show`, `run`, `demo` — dated opinions that cannot gate |
+| `moodboard/lenses/` | the lens contract, the runner, and the packs that ship with it |
 | `moodboard/tools/reviewer.py` | `stub@1` — adversarial objections a rule cannot make |
 | `moodboard/tools/reviewer_llm.py` | a model reviewer behind the same contract, failing closed |
 | `.github/workflows/boards.yml` | the gate, on every pull request |
-| `docs/` | standard, spec, profiles, workflows, quickstart, glossary, hardware, standalone, changelog |
+| `docs/` | standard, spec, profiles, lenses, workflows, quickstart, glossary, hardware, standalone, changelog |
 | `docs/review/` | a real pull request, rendered: changes requested, then approved, plus the reviewer arguing |
 | `examples/studio/` | two boards, two profiles, and a replay script that builds the whole story |
 

@@ -1,0 +1,14 @@
+{
+  "format": "moodlens/1",
+  "id": "tells",
+  "version": "2026.11",
+  "method": "source",
+  "about": "The habits a board picks up when a model made most of it. Reads the .mood text and nothing else.",
+  "claims": [
+    "reads [brief], [refs] and [annots] as text",
+    "every finding quotes a line from the board",
+    "says nothing about whether the direction is any good"
+  ],
+  "run": ["python3", "lens.py"],
+  "timeout": 20
+}

@@ -168,8 +168,19 @@ class Review:
 
     @property
     def clean(self) -> bool:
-        """Clean means the profile holds *and* no reviewer objected."""
-        return not self.findings and not self.reviewer_findings
+        """Clean means the profile holds. The reviewer is an argument, not a gate.
+
+        A reviewer is the ancestor of a lens: an opinion about taste, produced by
+        something that can be missing, unfinished or wrong. Letting it change the
+        verdict made "the tool could not run" indistinguishable from "the board is
+        bad". Its objections are reported, and they are not consent either.
+        """
+        return not self.findings
+
+    @property
+    def contested(self) -> bool:
+        """The profile holds, but a reviewer still objects. Worth reading, not blocking."""
+        return self.clean and bool(self.reviewer_findings)
 
     @property
     def verdict(self) -> str:

@@ -9,6 +9,12 @@ two front doors onto it.
     note   all   "a ref without words is a picture"
     [forbid]
     tag    gradient   "the 2021 tell; we ship flat colour"
+    [lenses]
+    mute   tells@2026.11 T02   "half this board is deliberately seeded by the model"
+
+``[lenses]`` holds mutes and nothing else. A mute silences one finding from one
+lens pack and never touches a require or forbid rule: the gate is the profile, and
+a mute cannot reach it however it is written.
 """
 
 from __future__ import annotations
@@ -47,6 +53,8 @@ class Rule:
     def describe(self) -> str:
         if self.section == "forbid":
             return f"forbid {self.what} {self.value}"
+        if self.section == "mute":
+            return f"mute {self.what} {self.value}"
         return " ".join(p for p in ("require", self.what, self.op, self.value) if p)
 
 
@@ -63,15 +71,31 @@ def parse_profile(text: str, source: str = PROFILE_FORMAT) -> list[Rule]:
             continue
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1].strip()
-            if section not in {"require", "forbid"}:
-                raise moodfmt.MoodError(n, f"unknown section {section!r} — a profile has [require] and [forbid]", source)
+            if section not in {"require", "forbid", "lenses"}:
+                raise moodfmt.MoodError(
+                    n,
+                    f"unknown section {section!r} — a profile has [require], [forbid] and [lenses]",
+                    source,
+                )
             continue
         tokens, reason = _split_reason(line)
         if not tokens:
             continue
         here = section
-        if tokens[0] in {"require", "forbid"}:
+        if tokens[0] in {"require", "forbid", "mute"}:
             here, tokens = tokens[0], tokens[1:]
+        if here == "mute":
+            if section != "lenses":
+                raise moodfmt.MoodError(n, 'a mute belongs under [lenses], not under [' + section + ']', source)
+            if len(tokens) != 2:
+                raise moodfmt.MoodError(n, 'a mute line is: <lens@version> <rule> "reason"', source)
+            lens, rule = tokens
+            if "@" not in lens:
+                raise moodfmt.MoodError(n, f"mute {lens!r} needs a version — write lens@version", source)
+            if not reason:
+                raise moodfmt.MoodError(n, "a mute needs a reason: two words now save an argument later", source)
+            rules.append(Rule("mute", lens, "", rule, reason, n, source))
+            continue
         if here == "require":
             if len(tokens) == 2:
                 what, op, value = tokens[0], "", tokens[1]
@@ -163,6 +187,8 @@ def check(board: moodfmt.Board, rules: list[Rule]) -> list[Finding]:
     """Apply a profile to a parsed board. Deterministic, no I/O, no network."""
     findings: list[Finding] = []
     for rule in rules:
+        if rule.section == "mute":
+            continue  # mutes belong to the lens layer; the gate never reads them
         if rule.section == "require":
             if rule.what == "note":
                 targets = board.refs if rule.value in {"all", "refs", "every-ref"} else []
@@ -211,6 +237,15 @@ def check(board: moodfmt.Board, rules: list[Rule]) -> list[Finding]:
     # the same lines in the same order, or diffs and comments stop being stable.
     findings.sort(key=lambda f: (f.line, f.rule))
     return findings
+
+
+def mutes(rules: list[Rule]) -> dict[tuple[str, str], str]:
+    """``(lens address, rule) -> reason`` for the mutes a profile declares.
+
+    Returned rather than applied here, because this module knows how to read a
+    profile, not which lens packs the reviewer happened to install.
+    """
+    return {(r.what, r.value): r.reason for r in rules if r.section == "mute"}
 
 
 def evaluate(board: moodfmt.Board, rules: list[Rule]) -> list[Finding]:

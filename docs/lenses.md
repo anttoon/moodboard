@@ -1,0 +1,246 @@
+# Lenses
+
+*The gate says whether a board met its bar. A lens says whether it is any good.
+They are different kinds of statement, so they live in different places.*
+
+A `.moodprofile` rule is checkable: *at least six refs, at least three placed by a
+person, no gradients*. It is a fact about the file, and it can fail a merge,
+because two people who disagree can argue about the number and then change it.
+
+The things that make a board bad are not like that. *The palette is the cream
+everyone uses*, *nothing on this board is at the bottom of the ranking*, *these
+notes describe a feeling but not a mechanism* — these are judgements about taste
+and they belong to whoever is looking. They also go stale. A rule about gradients
+is true forever; a list of cream hexes is true for about two years. If that list
+lives inside the format, the format rots every time the models change.
+
+So: the profile stays the gate, and opinions live in **lenses**.
+
+```
+$ python3 moodboard/moodlens.py run moodboard/examples/beige-saas.mood \
+    --profile moodboard/examples/studio.moodprofile --only tells
+board  moodboard/examples/beige-saas.mood
+gate   moodboard/examples/studio.moodprofile
+  ok   parse        6 refs, 2 annots
+  FAIL profile      require by.human >= 3 [by.human] refs placed by 'human' is 0,
+                    needs >= 3 — at least three refs placed by a person
+  ok   render       33816 / 61772 / 267976 bytes
+  ...
+lens   tells@2026.11
+  reported     read 6 refs and 2 annotations; 5 habit(s) worth a look
+    T01  2 of 4 palette entries are the cream/bone default (#F7F3EC, #EFE7DA).
+         A default palette says nothing about this product; name the colour by
+         what it is doing.
+      'palette #F7F3EC #EFE7DA #1C1C1C #C4703F'
+    T03  6 refs, none of them negative. A direction is defined by what it
+         refuses; add one ref of what this must not become and say why.
+    T04  6 of 6 scored refs sit at prio 4-5 and the lowest is 4. Nobody was
+         demoted, so nothing was decided; the board is a pile with numbers on it.
+    T05  3 notes are taste words with no mechanism. Replace 'warm premium
+         background' with the thing that makes it true — the weight, the falloff.
+    muted by the profile: T02
+$ echo $?
+4
+```
+
+The 4 came from the gate, because a person placed none of the refs. The lens had
+four other things to say and could not have changed that number if it wanted to —
+and the fifth thing it wanted to say was muted by the profile, which is printed
+rather than hidden.
+
+## What a lens may and may not do
+
+The whole contract is five rules, and each one closes a hole that a review tool
+usually has.
+
+**A lens never approves.** A lens result is `reported`, `nothing` or
+`unavailable`. There is no `ok` and no `approved`, because the interesting failure
+is a reviewer that could not run and whose silence then reads as consent. A lens
+that did not run says *unavailable* and is printed in the output. If you want that
+to fail a pipeline anyway, `--strict-lenses` asks for it explicitly, and it fails
+with 5, never with the gate's 4.
+
+**A lens never gates.** Nothing in `moodlens.py` returns an exit code for a
+finding. The gate is the profile. A lens that could block a merge would let
+today's taste become tomorrow's policy, and nobody would be able to point at the
+line that did it.
+
+**A finding quotes the board.** Every finding carries `quote`, and the runner
+checks that the quoted text appears in the board it was given, whitespace aside.
+This is the clause that makes model lenses usable: a model that invents a
+criticism has to invent the evidence too, and the check catches it before you
+read it. A pack caught lying is refused *entirely* — one fabricated quote tells
+you what the rest of that run was worth.
+
+**A finding is at most a warning.** Severities are `note` and `warning`. There is
+no `error`, so nobody can render a lens's opinion in the same red as a broken
+build. It is the same statement as "a lens never gates", in the type system.
+
+**A lens cannot flood the review.** At most 40 findings per lens, 400 characters
+of quote, 240 characters of message. A reviewer with forty objections has not
+decided what it thinks.
+
+## A lens pack
+
+A pack is a directory with a `lens.json` and, if it runs, whatever `run` points
+at. That is the whole installation procedure: point `--lens` at the directory.
+
+```json
+{
+  "format": "moodlens/1",
+  "id": "tells",
+  "version": "2026.11",
+  "method": "source",
+  "about": "The habits a board picks up when a model made most of it.",
+  "claims": [
+    "reads [brief], [refs] and [annots] as text",
+    "every finding quotes a line from the board"
+  ],
+  "run": ["python3", "lens.py"],
+  "timeout": 20
+}
+```
+
+`method` is `source`, `render`, `model` or `human`, and it is printed by
+`moodlens list`, because *a regex looked at it* and *a model looked at it* deserve
+different amounts of trust. `needs` lists environment variables the lens cannot
+work without; missing ones make it unavailable rather than empty. `run` and
+`builtin` are mutually exclusive. Unknown keys are a hard error, for the same
+reason an unknown key in a `.mood` file is: a typo that is silently ignored is a
+rule nobody applies.
+
+A pack with no `run` is a **card**: it lists, shows its claims, and cannot run. It
+is how you publish what a lens would do before anyone trusts it with a board.
+
+### The wire format
+
+The lens gets the board's text on stdin and writes one JSON object on stdout.
+That is all. No imports, no Python API to keep compatible, no version negotiation:
+
+```json
+{
+  "lens": "tells@2026.11",
+  "body": "read 6 refs; 5 habits worth a look",
+  "findings": [
+    {
+      "rule": "T01",
+      "subject": "brief palette",
+      "message": "Two of the four colours are the cream default. Name the colour by what it does.",
+      "quote": "palette #F7F3EC #EFE7DA #1C1C1C #C4703F",
+      "severity": "warning"
+    }
+  ]
+}
+```
+
+A lens can therefore be a shell script, a compiled binary, a Claude Code skill, or
+forty lines of Python in another language. The standard does not learn anything
+about the lenses installed beside it, and that is the property that survives the
+next model.
+
+Exiting non-zero is a first-class answer: stderr becomes the reason in
+`unavailable`. Crashing on a strange board is a bug in the lens, but the review
+still says what happened instead of quietly dropping it.
+
+## Writing one
+
+The shipped `tells@2026.11` pack is the worked example, and it is deliberately one
+file with no imports:
+
+```python
+# cream and bone, the 2023-2025 default when nobody chose a colour
+CREAM = {"#f5f1e8", "#efe7da", "#faf7f2", ...}
+
+def palette_tell(board):
+    cream = [h for h in board["brief"]["palette"] if h.lower() in CREAM]
+    if len(cream) < 2 or len(cream) * 2 < len(hexes):
+        return None
+    return finding("T01", "brief palette", "...", source_line)
+```
+
+Five rules ship in it, chosen because each one is answerable from the file:
+
+| Rule | What it notices |
+|---|---|
+| `T01` | A palette that is the cream/bone default, dated 2023–2025 |
+| `T02` | Most refs placed by the model rather than by a person |
+| `T03` | No negative ref anywhere: a board that has only ever said yes |
+| `T04` | Almost everything at prio 4–5: a ranking with no decisions in it |
+| `T05` | Notes made of taste words with no mechanism behind them |
+
+Note what these are not: they are not a style guide and they do not say what the
+direction should be. They point at the *absence of decisions*, which is the thing
+a careful designer cannot see in their own board and a model cannot notice at all.
+
+## Muting one
+
+A lens that is right in general can be wrong for one project. Say so in the
+profile, with a reason:
+
+```
+[lenses]
+mute tells@2026.11 T02  "this board may seed from the model; the gate counts the humans"
+```
+
+A mute is scoped to one lens rule and needs a reason, so it shows up in review as
+a decision rather than as silence. It cannot reach a `require` or `forbid` rule:
+those have no lens prefix, and the parser refuses a mute written outside
+`[lenses]`. When a mute hides the only thing a lens had to say, the output says
+*everything it had to say is muted by the profile* — not *clean*.
+
+## Design skills, next to the standard
+
+The `claude-design@2026.11` pack runs a directory of Claude skills against a
+board through the `claude` CLI. It is a bridge, not a re-implementation: it hands
+over the board text and your skill files, asks for the contract's JSON shape, and
+then the runner checks the quotes on our side.
+
+```sh
+CLAUDE_SKILLS_DIR=~/skills/anthropic-design \
+  python3 moodboard/moodlens.py run board.mood --only claude-design
+```
+
+Design skills keep their own opinions, their own wording and their own update
+schedule. The standard learns nothing about them, and swapping in a different
+skill pack is a different directory name, not a format change. The call runs with
+`--tools ""` and a budget cap, so a skill reviews the board and cannot touch
+anything else.
+
+When the CLI is missing, logged out, or returns prose instead of JSON, the pack is
+`unavailable` with that reason:
+
+```
+lens   claude-design@2026.11
+  unavailable  exited 6: claude reported an error: Failed to authenticate.
+               API Error: 401 OAuth access token has expired.
+```
+
+That is the same sentence you would want from a colleague who could not open the
+file, and it is the opposite of a review that passes because nothing ran.
+
+## Commands
+
+```sh
+python3 moodboard/moodlens.py list                         # what is installed
+python3 moodboard/moodlens.py show tells@2026.11           # one pack's claims
+python3 moodboard/moodlens.py run BOARD.mood --only tells  # one lens
+python3 moodboard/moodlens.py run BOARD.mood --profile P   # gate + every lens
+python3 moodboard/moodlens.py run BOARD.mood --json        # for a pipeline
+python3 moodboard/moodlens.py demo                         # the guided tour
+```
+
+`$MOODLENS_PATH` adds pack directories for everyone on the machine; `--lens` adds
+them for one command. `run` without `--profile` exits 0 whatever the lenses say —
+the review happened or it did not, and neither is a verdict on the board.
+
+## What is deliberately not here
+
+- **No scores.** A number invites optimising for the number, and nobody has
+  calibrated what 7/10 means for a moodboard.
+- **No lens marketplace, no auto-update.** Lenses are dated and pinned by the
+  person running them, so a review from last month still means what it meant.
+- **No lens that edits the board.** A review is a reading. `tells` has read the
+  same board for three versions of itself and never written a byte.
+- **No gate of its own.** If a lens is important enough to block a merge, that is
+  a statement about the project, and it belongs in the profile where everyone can
+  see it and argue with it.

@@ -4,6 +4,33 @@ Two things live here: what changed, and — more useful — what is actually tru
 today. Nothing moves into **exists** without a command in this repository that
 runs and a test that would fail if it stopped.
 
+## v1.1 — lenses: opinions outside the gate
+
+The gate is a fact about the file; taste is not. Lenses hold the taste, are dated,
+must quote the board, and cannot change an exit code.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| Lens contract: `reported`, `nothing`, `unavailable` — no state that means approval | `tests/test_lens_contract.py`, class `NeverApproves` |
+| Every finding quotes the board; a fabricated quote refuses the whole run | `tests/test_lens_contract.py`, class `QuoteCheck`; `moodlens demo` part 2 |
+| Packs: a `lens.json` and any command; the board arrives on stdin as text | `python3 moodboard/moodlens.py show tells@2026.11` |
+| Three packs ship: `stub@1`, `tells@2026.11`, `claude-design@2026.11` | `python3 moodboard/moodlens.py list` |
+| `tells@2026.11`: five dated tells, quiet on a careful board | `python3 moodboard/moodlens.py run examples/beige-saas.mood --only tells` |
+| Claude design skills run beside the standard, tools off, budget capped | `CLAUDE_SKILLS_DIR=<skills> python3 moodboard/moodlens.py run <board> --only claude-design` |
+| Mutes: one lens rule silenced per project, with a reason, gate untouched | `examples/studio.moodprofile`, `tests/test_lens_contract.py` class `Mutes` |
+| A reviewer's objection no longer fails a review: the profile is the gate | `tests/test_reviewer_contract.py` |
+| The mirror is published, not hand-edited, and scanned for leaks | `python3 scripts/publish_moodboard.py --check` |
+
+### not yet
+
+- No `render`-method lens: comparing rendered pages needs a headless renderer and
+  a time budget, and a lens that takes 40 seconds gets turned off.
+- No lens writes anything. Reviewing is reading; every pack in this repository
+  has read the same board for every version of itself.
+- No score, no ranking of lenses, no marketplace. A lens is a file someone chose.
+
 ## v1 — board review and acceptance
 
 The release that makes the loop real: a board is reviewed like code, a rule file
