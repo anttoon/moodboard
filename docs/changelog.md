@@ -16,7 +16,8 @@ must quote the board, and cannot change an exit code.
 | Lens contract: `reported`, `nothing`, `unavailable` — no state that means approval | `tests/test_lens_contract.py`, class `NeverApproves` |
 | Every finding quotes the board; a fabricated quote refuses the whole run | `tests/test_lens_contract.py`, class `QuoteCheck`; `moodlens demo` part 2 |
 | Packs: a `lens.json` and any command; the board arrives on stdin as text | `python3 moodboard/moodlens.py show tells@2026.11` |
-| Three packs ship: `stub@1`, `tells@2026.11`, `claude-design@2026.11` | `python3 moodboard/moodlens.py list` |
+| Four packs ship: `stub@1`, `tells@2026.11`, `codex-critic@2026.11`, `claude-design@2026.11` | `python3 moodboard/moodlens.py list` |
+| A model lens that runs without setup: no tools, read-only, schema-checked answer | `python3 moodboard/moodlens.py run examples/beige-saas.mood --only codex-critic` |
 | `tells@2026.11`: five dated tells, quiet on a careful board | `python3 moodboard/moodlens.py run examples/beige-saas.mood --only tells` |
 | Claude design skills run beside the standard, tools off, budget capped | `CLAUDE_SKILLS_DIR=<skills> python3 moodboard/moodlens.py run <board> --only claude-design` |
 | Mutes: one lens rule silenced per project, with a reason, gate untouched | `examples/studio.moodprofile`, `tests/test_lens_contract.py` class `Mutes` |

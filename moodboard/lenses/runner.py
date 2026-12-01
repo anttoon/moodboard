@@ -30,6 +30,7 @@ from .contract import (
     FINDING_KEYS,
     MAX_BODY,
     MAX_FINDINGS,
+    MAX_MESSAGE,
     MAX_QUOTE,
     RESULT_KEYS,
     SEVERITIES,
@@ -116,6 +117,8 @@ def accept(spec: Spec, payload: bytes | str, board_text: str) -> Result:
         quote = str(item.get("quote")).strip()
         if len(quote) > MAX_QUOTE:
             return _fail(spec, f"finding #{index} quotes {len(quote)} characters; the cap is {MAX_QUOTE}")
+        if len(str(item.get("message"))) > MAX_MESSAGE:
+            return _fail(spec, f"finding #{index} says {len(str(item.get('message')))} characters; the cap is {MAX_MESSAGE}")
         severity = item.get("severity", "warning")
         if severity not in SEVERITIES:
             return _fail(spec, f"finding #{index} severity {severity!r} is not one of {', '.join(SEVERITIES)}")
@@ -144,6 +147,10 @@ def accept(spec: Spec, payload: bytes | str, board_text: str) -> Result:
 def _run_builtin(spec: Spec, board, board_text: str, rules) -> Result:
     if spec.builtin != "stub":
         return _fail(spec, f"unknown built-in {spec.builtin!r}")
+    if board is None:
+        # It reads the parsed board rather than the text, so an unparseable file is
+        # something it cannot answer — which is "unavailable", never "nothing".
+        return _fail(spec, "the board did not parse, so this lens has nothing to read")
     _on_path()
     import reviewer  # noqa: PLC0415 — optional, keeps the format importable without tools/
 

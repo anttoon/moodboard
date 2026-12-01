@@ -49,6 +49,7 @@ STATES = ("reported", "nothing", "unavailable")
 
 MAX_FINDINGS = 40
 MAX_QUOTE = 400
+MAX_MESSAGE = 600
 MAX_BODY = 4000
 
 PACK_KEYS = ("format", "id", "version", "method", "about", "claims", "run", "builtin", "timeout", "needs")

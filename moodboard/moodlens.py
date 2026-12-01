@@ -174,12 +174,14 @@ def cmd_run(args) -> int:
         import moodprofile  # noqa: PLC0415
 
         muted = moodprofile.mutes(rules)
+    parse_error = ""
     try:
         import moodfmt  # noqa: PLC0415
 
         board = moodfmt.load(board_path)
-    except Exception:  # noqa: BLE001 — lenses still read the text if it will not parse
+    except Exception as exc:  # noqa: BLE001 — text lenses still work; parsed ones cannot
         board = None
+        parse_error = str(exc)
 
     code, gate_lines = (0, [])
     if args.profile:
@@ -210,6 +212,7 @@ def cmd_run(args) -> int:
     if args.json:
         payload = {
             "board": str(board_path),
+            "parse_error": parse_error,
             "gate": {"exit": code, "checks": gate_lines},
             "lenses": [r.to_dict() for r in results],
         }
@@ -217,6 +220,8 @@ def cmd_run(args) -> int:
         sys.stdout.write("\n")
     else:
         print(f"{paint('board', DIM)}  {board_path}")
+        if parse_error:
+            print(f"{paint('warn ', YELLOW)}  {parse_error}")
         if args.profile:
             print(f"{paint('gate ', DIM)}  {args.profile}")
             for line in gate_lines:
@@ -272,12 +277,19 @@ def cmd_demo(args) -> int:
     print(paint("  → the whole run is refused, so a fabricated review cannot be read as a real one.", DIM))
 
     print()
-    print(paint("3. A lens that needs something this machine does not have.", BOLD))
+    print(paint("3. A model lens. It reads, it cannot touch anything, and its quotes are checked.", BOLD))
+    spec = registry.resolve("codex-critic", [str(PACKS)])
+    result = runner.run(spec, current)
+    for line in render_result(result, sys.stdout):
+        print(line)
+
+    print()
+    print(paint("4. A lens that needs something this machine does not have.", BOLD))
     spec = registry.resolve("claude-design", [str(PACKS)])
     result = runner.run(spec, current)
     for line in render_result(result, sys.stdout):
         print(line)
-    print(paint("  → set CLAUDE_SKILLS_DIR and it runs; until then it says so instead of passing.", DIM))
+    print(paint("  → set CLAUDE_SKILLS_DIR and log in and it runs; until then it says so instead of passing.", DIM))
     return 0
 
 

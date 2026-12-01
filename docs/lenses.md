@@ -77,7 +77,7 @@ no `error`, so nobody can render a lens's opinion in the same red as a broken
 build. It is the same statement as "a lens never gates", in the type system.
 
 **A lens cannot flood the review.** At most 40 findings per lens, 400 characters
-of quote, 240 characters of message. A reviewer with forty objections has not
+of quote, 600 characters of message. A reviewer with forty objections has not
 decided what it thinks.
 
 ## A lens pack
@@ -152,7 +152,9 @@ file with no imports:
 CREAM = {"#f5f1e8", "#efe7da", "#faf7f2", ...}
 
 def palette_tell(board):
-    cream = [h for h in board["brief"]["palette"] if h.lower() in CREAM]
+    value, source_line = board["brief"]["palette"][0]
+    hexes = re.findall(r"#[0-9a-fA-F]{6}", value)
+    cream = [h for h in hexes if h.lower() in CREAM]
     if len(cream) < 2 or len(cream) * 2 < len(hexes):
         return None
     return finding("T01", "brief palette", "...", source_line)
@@ -169,8 +171,9 @@ Five rules ship in it, chosen because each one is answerable from the file:
 | `T05` | Notes made of taste words with no mechanism behind them |
 
 Note what these are not: they are not a style guide and they do not say what the
-direction should be. They point at the *absence of decisions*, which is the thing
-a careful designer cannot see in their own board and a model cannot notice at all.
+direction should be. They point at the *absence of decisions* — which a careful
+designer stops seeing in their own board, and which a model will happily produce
+because the absence is what the average looks like.
 
 ## Muting one
 
@@ -187,6 +190,43 @@ a decision rather than as silence. It cannot reach a `require` or `forbid` rule:
 those have no lens prefix, and the parser refuses a mute written outside
 `[lenses]`. When a mute hides the only thing a lens had to say, the output says
 *everything it had to say is muted by the profile* — not *clean*.
+
+## Model lenses
+
+`codex-critic@2026.11` runs the board past a coding agent that has been given no
+tools, a read-only sandbox and a JSON schema for its answer. It is the cheapest
+useful kind of lens: no skills to install, no API key, and it finishes in about
+ten seconds.
+
+```
+$ python3 moodboard/moodlens.py run moodboard/examples/beige-saas.mood --only codex-critic
+board  moodboard/examples/beige-saas.mood
+lens   codex-critic@2026.11
+  reported     6 findings
+    named-tension  Add a named tension between calm restraint and persuasive
+                   product energy; use the group caption to state which side
+                   should dominate and where the counterforce should appear.
+      'the promise'
+    refusal        Add at least one rejected reference and label the specific
+                   convention it represents—such as generic luxury language or
+                   interchangeable SaaS minimalism—so the direction has a
+                   visible boundary.
+      'Clean, modern, premium analytics for teams'
+    mechanism      Replace this annotation with concrete mechanisms for premium
+                   character, such as tighter type hierarchy, restrained accent
+                   use, fine borders, or controlled spacing.
+      'make it feel premium'
+```
+
+Run the same pack on a careful board and it changes its mind: it stops talking
+about the absence of decisions and starts arguing about the ones that were made —
+sage and terracotta both claiming the accent, a blue light that is not in the
+palette, a cross-fade with no stated endpoints. That is a lens doing its job, not
+a rubric being applied.
+
+`--output-schema` is what makes this safe to automate: the answer is validated
+against the shape before the runner ever sees it, and `-s read-only` means the
+agent can read the board it was handed and nothing else.
 
 ## Design skills, next to the standard
 
@@ -239,8 +279,8 @@ the review happened or it did not, and neither is a verdict on the board.
   calibrated what 7/10 means for a moodboard.
 - **No lens marketplace, no auto-update.** Lenses are dated and pinned by the
   person running them, so a review from last month still means what it meant.
-- **No lens that edits the board.** A review is a reading. `tells` has read the
-  same board for three versions of itself and never written a byte.
+- **No lens that edits the board.** A review is a reading. Every pack here reads
+  the board and writes nothing but its own report.
 - **No gate of its own.** If a lens is important enough to block a merge, that is
   a statement about the project, and it belongs in the profile where everyone can
   see it and argue with it.

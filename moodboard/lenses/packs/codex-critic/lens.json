@@ -1,0 +1,14 @@
+{
+  "format": "moodlens/1",
+  "id": "codex-critic",
+  "version": "2026.11",
+  "method": "model",
+  "about": "Asks a coding agent with no tools and a read-only sandbox to critique the board, and returns only the JSON it agreed to.",
+  "claims": [
+    "reads the board text, plus any .md files in $MOODLENS_SKILLS_DIR if you set it",
+    "runs with --sandbox read-only and --output-schema, so it cannot touch the repository",
+    "its findings still have to quote the board, checked on our side"
+  ],
+  "run": ["python3", "bridge.py"],
+  "timeout": 240
+}
