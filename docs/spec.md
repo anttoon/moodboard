@@ -106,7 +106,14 @@ owner    <handle>
 date     YYYY-MM-DD
 
 [brief]                                    # all optional, one line each
-intent | avoid | palette | type | scale | density | radius | motion | material | do | dont
+intent | avoid | palette | type | scale | density | radius | motion | material
+process | tolerance | budget | do | dont | notes
+
+[work]                                     # optional: what this board is for
+direction <text>                           # the chosen direction, one line
+target    <text>                           # what it becomes: a surface, a card, a part
+bar       <text, ≤ 14 words>               # the test you could fail
+rounds    <whole number>                   # how many passes it has taken
 
 [refs]
 <id> <kind> @<x>,<y> <w>x<h> <target> [<iw>x<ih>] [key=value ...] ["note"]
@@ -121,6 +128,18 @@ intent | avoid | palette | type | scale | density | radius | motion | material |
 [links]
 <id> <from> -> <to> ["note"]
 ```
+
+`process`, `tolerance` and `budget` exist because a board is not always a screen:
+when the output is a physical object, those three — not the palette — decide
+whether it can be built (`docs/hardware.md`). Unknown keys are errors, so a typo
+in `tolerance` fails the parse instead of quietly becoming prose.
+
+`[work]` is the spine (the rest of the list in §10): what path was chosen, what
+the board becomes, and the test you could fail. It is optional and `fmt` never
+invents it, so every board written before this section existed is byte-identical
+after a round trip. When it is present, `direction`, `target` and `bar` are
+required, `bar` is at most 14 words, and `rounds` is a whole number — a claim of
+"rounds 3" is a claim a reviewer can check (`verdict.self`).
 
 Rules the validator enforces:
 
@@ -312,7 +331,7 @@ From that one artifact:
 
 ### 9.1 Hermes desktop plugin (researched, route chosen, not yet built)
 
-Verified on a current install (Hermes Agent 0.21):
+Verified against a current install:
 
 - A desktop plugin is **one ESM file** default-exporting `HermesPlugin`, importing
   `@hermes/plugin-sdk`, no build step; disk mode
@@ -404,6 +423,19 @@ pixels anyway.
   a visible stroke) — the current checks are payload-level plus manual vision.
 - Integration: `::preview` file renders the example board in chat; plugin tab
   opens it from a worktree path.
+
+### Exit codes — one table, every tool
+
+Three tools used to answer "did it pass?" three different ways. This is the
+whole contract now; branch on these and nothing else.
+
+| code | meaning | produced by |
+|---|---|---|
+| 0 | valid, and every gate passed | `check.py`, `moodreview check` |
+| 1 | the file is fine but a *formatting* gate said no | `moodfmt fmt --check` (legacy, unchanged) |
+| 2 | the file does not parse or does not validate | `check.py`, `moodreview check` |
+| 3 | the file parses but a rendering or packaging promise broke | `check.py` |
+| 4 | the file parses but the board breaks its profile | `check.py --profile`, `moodreview check` |
 
 ## 13. Roadmap
 

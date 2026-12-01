@@ -1,0 +1,27 @@
+mood/1 doser
+
+[meta]
+title Doser — one dose, on the bench
+scope feature hardware/doser
+owner studio
+date 2026-12-01
+
+[brief]
+intent a doser that looks like a tool you leave out, not one you hide in a drawer
+avoid chrome, glass hoppers, anything that needs a manual to clean
+scale 120 mm tall, sits under a 400 mm cabinet
+material warm grey PETG shell, 6061 aluminium dial, silicone gasket
+process shell printed in two halves with a screw channel; dial turned, then bead-blasted
+tolerance hopper seat +0.2/-0.0 mm so it seals without a gasket; auger bore H7
+budget 38 EUR BOM at 250 units, tooling under 2000 EUR
+do one screw, reachable without tools
+dont no touchscreen, no app, no LED ring
+
+[refs]
+r1 text @0,0 420x280 - by=human tags=form "photo: chrome doser on a café counter, mirrored hopper — the thing we are not"
+r2 text @440,0 420x280 - by=human tags=form "photo: brass mill, 1950s, one dial; the wear on the rim reads as use, not damage"
+r3 color @880,0 420x280 #6E6A63 by=human tags=shell "warm grey PETG, matte, the same value as a pencil line"
+r4 color @0,300 420x280 #B9BDC0 by=llm tags=metal "aluminium dial, bead-blasted, no anodising — it should look handled"
+r5 text @440,300 420x280 - by=human tags=mechanism,dfm "auger bore 12 H7 through a printed boss, 2 mm wall, bearing pressed at the top: the bore sets the dose, not the shell"
+r6 text @880,300 420x280 - by=human tags=nogo "not: LED ring, app pairing, glass hopper, chrome body, a logo bigger than the dial"
+r7 color @0,600 420x280 #C24B3A by=llm tags=gasket "silicone gasket, warm red — the only saturated thing on the bench"

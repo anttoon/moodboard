@@ -9,11 +9,13 @@ all three modes, then holds the output to the contract the viewers rely on.
     python3 moodboard/tools/check.py board.mood --json --strict
     python3 moodboard/tools/check.py moodboard/examples/*.mood
 
-Exit codes (stable, safe to branch on in CI):
+Exit codes (stable, safe to branch on in CI; the full table lives in
+`docs/spec.md` §12):
 
     0  the board is valid and every check passed
     2  the board does not parse or does not validate
     3  the board parses but a rendering/packaging check failed
+    4  the board parses but breaks its profile (only with --profile)
 
 Checks, and why each one exists:
 
@@ -50,6 +52,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import moodfmt  # noqa: E402
 import moodview  # noqa: E402
+import moodprofile as profile_engine  # noqa: E402
 
 # Attribute names are matched with a word boundary: " href=" missed an attribute
 # written at the start of a line, which is exactly how a smuggled <link> arrives.
@@ -65,6 +68,7 @@ class Report:
     def __init__(self, board: Path) -> None:
         self.board = board
         self.checks: list[dict] = []
+        self.findings: list[dict] = []
 
     def add(self, name: str, ok: bool, detail: str = "", level: str = "error") -> None:
         self.checks.append({"check": name, "ok": bool(ok), "detail": detail, "level": level})
@@ -78,10 +82,15 @@ class Report:
 
     def exit_code(self) -> int:
         # 2 = the file itself does not parse or validate; 3 = it parses but a
-        # rendering/packaging promise is broken. Pipelines branch on these.
+        # rendering/packaging promise is broken; 4 = it parses but the board
+        # breaks its profile. Pipelines branch on these.
         if any(c["check"] == "parse" and not c["ok"] for c in self.checks):
             return 2
-        return 3 if self.failed else 0
+        if any(c["check"] != "profile" for c in self.failed):
+            return 3
+        if self.failed:
+            return 4
+        return 0
 
 
 _GREY_NAMES = frozenset(
@@ -188,7 +197,13 @@ def _tag_ids(html: str, cls: str) -> set[str]:
     )
 
 
-def check(path: Path, strict: bool = False, lenient: bool = False) -> Report:
+def check(
+    path: Path,
+    strict: bool = False,
+    lenient: bool = False,
+    profile_rules: list | None = None,
+    profile_source: str = ".moodprofile",
+) -> Report:
     report = Report(path)
     try:
         board = moodfmt.load(path)
@@ -196,6 +211,25 @@ def check(path: Path, strict: bool = False, lenient: bool = False) -> Report:
         report.add("parse", False, str(exc))
         return report
     report.add("parse", True, f"{len(board.refs)} refs, {len(board.annots)} annots")
+
+    # The profile is the design brief made checkable. It runs on the parsed
+    # board only, so a broken render cannot mask a broken rule or vice versa.
+    if profile_rules is not None:
+        findings = profile_engine.evaluate(board, profile_rules)
+        for f in findings:
+            report.add("profile", False, profile_engine.format_finding(str(path), f))
+            report.findings.append(
+                {
+                    "path": str(path),
+                    "line": f.line,
+                    "rule": f.rule,
+                    "subject": f.subject,
+                    "message": f.message,
+                    "severity": f.severity,
+                }
+            )
+        if not findings:
+            report.add("profile", True, f"clean against {profile_source}")
 
     try:
         static = moodview.render(board, path, inline=True, mode="static")
@@ -376,14 +410,35 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--strict", action="store_true", help="accepted for compatibility; missing media already fails")
     ap.add_argument("--lenient", action="store_true", help="downgrade missing media files to a warning")
     ap.add_argument("--quiet", action="store_true", help="only failures")
+    ap.add_argument(
+        "--profile",
+        metavar="FILE",
+        help="also fail (exit 4) when a board breaks this .moodprofile",
+    )
     args = ap.parse_args(argv)
 
+    rules = None
+    if args.profile:
+        profile_path = Path(args.profile).expanduser()
+        try:
+            rules = profile_engine.parse_profile(profile_path.read_text(), str(profile_path))
+        except OSError as exc:
+            ap.error(f"cannot read profile {profile_path}: {exc.strerror}")
+        except moodfmt.MoodError as exc:
+            ap.error(f"profile does not parse: {exc}")
+
     reports = [
-        check(Path(p).expanduser().resolve(), strict=args.strict, lenient=args.lenient)
+        check(
+            Path(p).expanduser().resolve(),
+            strict=args.strict,
+            lenient=args.lenient,
+            profile_rules=rules,
+            profile_source=args.profile or ".moodprofile",
+        )
         for p in args.boards
     ]
     codes = [r.exit_code() for r in reports]
-    code = 2 if 2 in codes else (3 if 3 in codes else 0)
+    code = 2 if 2 in codes else (3 if 3 in codes else (4 if 4 in codes else 0))
 
     if args.json:
         print(
@@ -396,6 +451,7 @@ def main(argv: list[str] | None = None) -> int:
                             "board": str(r.board),
                             "ok": r.exit_code() == 0,
                             "checks": r.checks,
+                            "findings": r.findings,
                         }
                         for r in reports
                     ],

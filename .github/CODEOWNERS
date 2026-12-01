@@ -1,0 +1,7 @@
+# Who may approve a change to the boards and to the tools that judge them.
+# A profile change is reviewed as strictly as a board change: the rules are the
+# thing being argued about, so the same person owns both.
+
+/examples/studio/boards/   @anttoon
+/examples/studio/design/   @anttoon
+/moodboard/                @anttoon

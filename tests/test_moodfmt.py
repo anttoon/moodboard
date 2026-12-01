@@ -23,7 +23,7 @@ HEADER = "mood/1 tiny\n\n[meta]\ntitle Tiny\n\n[brief]\nintent test board\n\n"
 
 
 def _load_moodfmt():
-    spec = importlib.util.spec_from_file_location("moodfmt", MOODFMT_PATH)
+    spec = importlib.util.spec_from_file_location("_test_moodfmt", MOODFMT_PATH)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -292,10 +292,9 @@ class MetaValueFidelityTests(unittest.TestCase):
         self.round_trip('title "two\\nlines"', 'intent "first\\nsecond"')
 
     def test_a_hazardous_value_is_written_quoted(self) -> None:
-        header = "mood/1 probe\n\n"
-        meta = section("meta", 'title "  padded  "')
-        brief = section("brief", "intent probe board")
-        board = moodfmt.parse(header + meta + brief)
+        board = moodfmt.parse(
+            f"mood/1 probe\n\n{section('meta', 'title \"  padded  \"')}{section('brief', 'intent probe board')}"
+        )
         self.assertIn('title "  padded  "', moodfmt.serialize(board).splitlines())
 
 

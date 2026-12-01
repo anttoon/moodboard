@@ -10,14 +10,12 @@ one question: *how does a design decision get reviewed and accepted when the
 maker is a model and the owner is not an engineer?*
 
 ```
-$ wc -c examples/invitation.mood
-605 examples/invitation.mood
-
-$ python3 moodboard/moodreview.py check examples/invitation.mood --profile examples/brand.moodprofile
-examples/invitation.mood: clean against examples/brand.moodprofile
+$ python3 moodboard/moodreview.py check examples/studio/boards/invitation.mood \
+    --profile examples/studio/design/brand.moodprofile
+examples/studio/boards/invitation.mood: clean against examples/studio/design/brand.moodprofile
 ```
 
-605 bytes in, a board out, and a gate you can run in CI.
+720 bytes in, a board out, and a gate you can run in CI.
 
 ## Why text
 
@@ -39,17 +37,18 @@ Three rules hold the whole thing together:
 
 | Path | What it is |
 |---|---|
-| `moodboard/moodfmt.py` | parse, print, validate, canonically format — `new`, `add`, `fmt`, `validate` |
-| `moodboard/moodview.py` | render a board to a standalone HTML page (`static` or `interactive`) |
-| `moodboard/moodreview.py` | gate a board against a profile, and render the review packet |
-| `moodboard/tools/check.py` | the pipeline gate: determinism, inlining, payload, media |
-| `moodboard/serve.py`, `editor.js` | edit a board in the browser, writing back to the file |
-| `docs/standard.md` | the global standard: what a board is, what it promises |
-| `docs/spec.md` | the format, section by section, with the test plan |
-| `docs/profiles.md` | kernel / profile / adapter, and the three invariants between them |
-| `docs/workflows.md` | the two rails: an engineer's git flow, a designer's chat flow |
-| `docs/review/` | a real pull request, rendered: changes requested, then approved |
-| `examples/` | one board, one profile, both small enough to read |
+| `moodboard/moodfmt.py` | parse, print, validate, canonically format — `new`, `add`, `fmt`, `validate`, `brief` |
+| `moodboard/moodview.py` | render a board to a standalone HTML page (`static`, `interactive`, `edit`) |
+| `moodboard/moodprofile.py` | the profile grammar and its evaluator — one engine, two front doors |
+| `moodboard/moodreview.py` | `check`, `checklist`, `review`, `packet` — the reviewer's commands |
+| `moodboard/review_formats.py` | one `Review`, serialised as text, JSON, markdown, GitHub payload |
+| `moodboard/tools/check.py` | the pipeline gate: parse, render, payload, media, profile |
+| `moodboard/tools/reviewer.py` | `stub@1` — adversarial objections a rule cannot make |
+| `moodboard/tools/reviewer_llm.py` | a model reviewer behind the same contract, failing closed |
+| `.github/workflows/boards.yml` | the gate, on every pull request |
+| `docs/` | standard, spec, profiles, workflows, quickstart, glossary, hardware, standalone, changelog |
+| `docs/review/` | a real pull request, rendered: changes requested, then approved, plus the reviewer arguing |
+| `examples/studio/` | two boards, two profiles, and a replay script that builds the whole story |
 
 ## Quick start
 
@@ -67,8 +66,9 @@ python3 moodboard/moodfmt.py add invitation.mood r2 color @440,0 420x280 "#F6F1E
 # look at it
 python3 moodboard/moodview.py invitation.mood -o board.html --mode static
 
-# gate it
-python3 moodboard/moodreview.py check invitation.mood --profile examples/brand.moodprofile
+# gate it, or ask it as questions
+python3 moodboard/moodreview.py check invitation.mood --profile examples/studio/design/brand.moodprofile
+python3 moodboard/moodreview.py checklist invitation.mood --profile examples/studio/design/brand.moodprofile
 ```
 
 ## Review and acceptance
@@ -88,28 +88,54 @@ tag       gradient   "the 2021 tell; we ship flat colour"
 brief     elegant    "a word that means nothing to a builder"
 ```
 
-`check` exits `0` clean, `2` unparseable, `1` findings — a compiler, not an
-opinion. `packet` renders what a reviewer would post: the structural diff, the
-before and after boards, and each finding anchored to the line that caused it.
-Findings about the brief go in the review body; findings about a line become
-inline comments on that line.
+One exit table, every tool: `0` clean, `2` unparseable (or a profile this engine
+does not implement), `3` a broken render, `4` the board breaks its profile. A
+compiler, not an opinion.
+
+```sh
+# the review as data, for whatever posts it
+python3 moodboard/moodreview.py review --new board.mood --old main.mood \
+  --profile design/brand.moodprofile --file boards/invitation.mood --format github
+
+# the page a human reads
+python3 moodboard/moodreview.py packet main.mood board.mood \
+  --profile design/brand.moodprofile -o packet.html
+
+# a second opinion behind the same contract
+python3 moodboard/moodreview.py review --new board.mood --profile design/brand.moodprofile --reviewer stub
+```
+
+Findings about a line become inline comments on that line; findings about the
+brief go in the review body. The reviewer's objections are advisory — the
+profile is the gate, the reviewer is the argument.
 
 That means the review *is* the infrastructure. A branch is a proposed direction,
 a pull request is the review, a required check is the profile, and a merge is
-acceptance. With no repository, the same three verbs degrade to files and a
-named person saying yes — see `docs/workflows.md`.
+acceptance. With no repository, the same rules degrade to a checklist and two
+sentences — see `docs/standalone.md`.
 
-`docs/review/changes-requested.html` and `docs/review/approved.html` are one
-change reviewed twice: three findings, then none. Open them in a browser.
+## Two boards, not one shape
+
+`examples/studio/boards/invitation.mood` is a page. `examples/studio/boards/doser.mood`
+is a bench dose grinder: a printed shell, a turned dial, a bore that decides the
+dose, a BOM under 38 EUR. Same format, same gate. What changes is that `process`,
+`tolerance` and `budget` do the work a palette does on a page — see
+`docs/hardware.md`.
 
 ## Status
 
 - **Works today:** parse, validate, canonical format, render (static and
-  interactive), profile gate, review packet, pipeline checks, 140 tests.
-- **Not built:** a hosted service of any kind; a GitHub App; a model-backed
-  adversarial reviewer (the contract is designed, the stub is next).
+  interactive), profiles with a version gate, checklist, pipeline gate with JSON
+  findings, review in five formats, HTML packet, adversarial reviewer plus a
+  fail-closed model adapter, optional `[work]` spine, CI workflow, 242 tests.
+- **Not built:** a hosted service of any kind; a GitHub App; three candidate
+  directions held side by side with one chosen; a model reviewer proven on real
+  boards rather than on the contract.
 - **Deliberately absent:** accounts, databases, dashboards, and anything that
   would make a design decision depend on this repository being online.
+
+`docs/changelog.md` has the receipts: every row of "works today" names the
+command that proves it.
 
 ## Licence
 

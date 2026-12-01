@@ -1,7 +1,7 @@
 # A moodboard standard for humans and LLMs
 
 Working note, 2026-12-01. This is the standard-level view. The appendix
-`moodboard-workflows.md` is one worked example (a designer's loop) studied in
+`workflows.md` is one worked example (a designer's loop) studied in
 detail; it is evidence, not the thesis.
 
 ---
@@ -80,10 +80,21 @@ standard.
 | Rule | Status |
 |---|---|
 | 1. Text, portable, diffable | **Done.** Line-oriented `.mood`, no accounts, renders offline. |
-| 2. A decision | **Missing.** Refs and groups exist; three directions, one chosen, and an anti-reference have no syntax. |
-| 3. Target + verdict | **Missing.** `[brief]` exists; no `[target]`, no `[bar]`, no `[rounds]`, no provenance on generated images. |
+| 2. A decision | **Partly.** An anti-reference has a home (`tags=nogo`, `forbid tag`), but three directions with one chosen still has no syntax. |
+| 3. Target + verdict | **Done.** `[work]` names the direction, the target, the bar and the round count; a profile is the bar, a review is the verdict, and both are files a CI step can read. |
 
-That is the whole delta: the format is good, the *spine* is absent.
+The remaining gap is not a missing field but a missing shape: nothing yet holds
+*three* candidate directions side by side with one marked chosen. Everything else
+in the spine now has a home, and boards written before it existed parse and
+serialize byte-identically.
+
+## 4a. Not only screens
+
+The three rules say nothing about pixels, and neither does the format. A board for
+a bench doser — printed shell, turned dial, a bore that decides the dose — carries
+the same refs, notes, profile and review; what changes is that `process`,
+`tolerance` and `budget` do the work a palette does on a page. Worked through in
+`docs/hardware.md`, with the board at `examples/studio/boards/doser.mood`.
 
 ## 5. What "global standard" has to mean
 
@@ -96,8 +107,8 @@ That is the whole delta: the format is good, the *spine* is absent.
   unstated constraints) is as load-bearing as what is.
 - **Layered**: the kernel is the file and the three rules; strictness lives in
   optional profiles; every surface that touches a board is a replaceable adapter.
-  The boundary and the two end-case profiles are in `moodboard-profiles.md`;
-  review and acceptance ride on git and CI, shown in `docs/board-review/`.
+  The boundary and the two end-case profiles are in `profiles.md`;
+  review and acceptance ride on git and CI, shown in `docs/review/`.
 
 ## 6. Open questions
 

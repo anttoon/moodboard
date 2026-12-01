@@ -31,7 +31,7 @@ moodreview = _load_moodreview()
 HEADER = """mood/1 invitation
 
 [meta]
-title Seventy-Five — a dinner invitation
+title Inbjudan 75
 
 [brief]
 intent an invitation she is proud to send, not a party template
@@ -90,20 +90,20 @@ class CheckTests(unittest.TestCase):
     def test_gradient_tag_is_a_finding(self):
         board = HEADER + REFS.replace("by=llm tags=copy", "by=llm tags=gradient")
         code, out = self.run_check(board)
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 4, out)
         self.assertIn("forbid tag gradient", out)
         self.assertIn("invitation.mood", out.split("forbid tag gradient")[0][-80:])
 
     def test_missing_note_is_a_finding(self):
         board = HEADER + REFS.replace(' "warm paper, not white"', "")
         code, out = self.run_check(board)
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 4, out)
         self.assertIn("require note", out)
 
     def test_banned_word_in_brief_is_a_finding(self):
         board = HEADER.replace("not a party template", "warm and elegant") + REFS
         code, out = self.run_check(board)
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 4, out)
         self.assertIn("forbid brief elegant", out)
 
     def test_banned_word_in_a_note_is_not_a_finding(self):
@@ -142,7 +142,7 @@ class PacketTests(unittest.TestCase):
                         str(out_html),
                     ]
                 )
-            self.assertEqual(code, 1)
+            self.assertEqual(code, 4)
             html = out_html.read_text(encoding="utf-8")
             self.assertIn("Changes requested", html)
             self.assertIn("forbid tag gradient", html)

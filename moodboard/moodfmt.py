@@ -6,14 +6,14 @@ that (a) a moodboard file stays a few kilobytes and can be committed next to the
 feature it belongs to, (b) every entity is exactly one git diff line, and (c) a
 capable model can read *and write* it without JSON punctuation errors.
 
-Grammar (v1) — full reference in docs/moodboard-spec.md:
+Grammar (v1) — full reference in docs/spec.md:
 
     mood/1 <board-id>
 
     [meta]
     title    Raw text to end of line
     scope    feature <path>            # or: project <slug> | board
-    owner    studio
+    owner    human
     date     2026-11-29
 
     [brief]
@@ -53,6 +53,8 @@ FORMAT = "mood/1"
 SUFFIX = ".mood"
 
 REF_KINDS = ("img", "url", "text", "color")
+WORK_KEYS = ("direction", "target", "bar", "rounds")
+
 BRIEF_KEYS = (
     "intent",
     "avoid",
@@ -63,6 +65,9 @@ BRIEF_KEYS = (
     "radius",
     "motion",
     "material",
+    "process",
+    "tolerance",
+    "budget",
     "do",
     "dont",
     "notes",
@@ -174,6 +179,8 @@ class Board:
     meta_order: list[str] = field(default_factory=list)
     brief: dict[str, str] = field(default_factory=dict)
     brief_order: list[str] = field(default_factory=list)
+    work: dict[str, str] = field(default_factory=dict)
+    work_order: list[str] = field(default_factory=list)
     refs: list[Ref] = field(default_factory=list)
     annots: list[Annot] = field(default_factory=list)
     groups: list[Group] = field(default_factory=list)
@@ -278,7 +285,7 @@ def _meta_line(key: str, value: str) -> str:
 # ---------------------------------------------------------------------------
 
 _SECTION_RE = re.compile(r"\[([a-z]+)\]\Z")
-_SECTIONS = ("meta", "brief", "refs", "annots", "groups", "links")
+_SECTIONS = ("meta", "brief", "work", "refs", "annots", "groups", "links")
 
 
 def parse(text: str, source: str = "<string>") -> Board:
@@ -328,21 +335,21 @@ def _parse(text: str) -> Board:
             seen.add(section)
             continue
 
-        if section in (None, "meta", "brief"):
+        if section in (None, "meta", "brief", "work"):
             if section is None:
                 raise MoodError(line_no, "content before the first [section] header")
             key, sep, value = stripped.partition(" ")
             if not sep:
                 raise MoodError(line_no, f"[{section}] line needs '<key> <value>'")
             key = key.lower()
-            allowed = META_KEYS if section == "meta" else BRIEF_KEYS
+            allowed = {"meta": META_KEYS, "brief": BRIEF_KEYS, "work": WORK_KEYS}[section]
             if key not in allowed:
                 raise MoodError(
                     line_no,
                     f"unknown [{section}] key {key!r} (allowed: {', '.join(allowed)})",
                 )
-            bucket = board.meta if section == "meta" else board.brief
-            order = board.meta_order if section == "meta" else board.brief_order
+            bucket = {"meta": board.meta, "brief": board.brief, "work": board.work}[section]
+            order = {"meta": board.meta_order, "brief": board.brief_order, "work": board.work_order}[section]
             if key in bucket:
                 raise MoodError(line_no, f"duplicate [{section}] key {key!r}")
             if section == "meta" and key == "size" and not _SIZE_RE.match(value.strip()):
@@ -530,6 +537,17 @@ def _validate(board: Board) -> None:
     known = {r.id for r in board.refs}
     if not board.brief.get("intent") and not board.brief.get("notes"):
         raise MoodError(0, "[brief] must say what the board is for: add 'intent <one sentence>'")
+    if board.work:
+        for key in ("direction", "target", "bar"):
+            if not board.work.get(key, "").strip():
+                raise MoodError(0, f"[work] has no {key}: a board with a spine needs '{key} <text>'")
+        words = board.work["bar"].split()
+        if len(words) > 14:
+            raise MoodError(0, f"[work] bar is {len(words)} words — a test you can fail in a sentence is 14 or fewer")
+        rounds = board.work.get("rounds")
+        if rounds is not None:
+            if not rounds.strip().isdigit():
+                raise MoodError(0, f"[work] rounds must be a whole number, got {rounds!r}")
     for annot in board.annots:
         if annot.ref not in known:
             raise MoodError(annot.line, f"annot {annot.id!r} points at unknown ref {annot.ref!r}")
@@ -596,6 +614,10 @@ def serialize(board: Board) -> str:
     if board.brief:
         out.append("[brief]")
         out.extend(_meta_line(k, board.brief[k]) for k in board.brief_order)
+        out.append("")
+    if board.work:
+        out.append("[work]")
+        out.extend(_meta_line(k, board.work[k]) for k in board.work_order)
         out.append("")
     if board.refs:
         out.append("[refs]")
@@ -798,6 +820,11 @@ def brief(board: Board) -> str:
     out = [f"# {head}" + (f"  ({scope})" if scope else "")]
     for key in board.brief_order:
         out.append(f"{key}: {board.brief[key]}")
+    if board.work:
+        out.append("")
+        out.append("the work (what done means here):")
+        for key in board.work_order:
+            out.append(f"{key}: {board.work[key]}")
     if board.refs:
         out.append("")
         out.append(f"references ({len(board.refs)}):")

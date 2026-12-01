@@ -1,8 +1,12 @@
 name: boards
 
+# A board change is reviewed like a code change: the profile is the required
+# check, the diff is the board, and a human approves. Nothing here needs a
+# service, an account or a key.
+
 on:
-  push:
   pull_request:
+    paths: ["examples/**", "moodboard/**", "tests/**", "docs/**"]
   workflow_dispatch:
 
 jobs:
@@ -18,9 +22,25 @@ jobs:
         run: python3 -m unittest discover -s tests
 
       - name: canonical form
-        run: python3 moodboard/moodfmt.py fmt --check examples/invitation.mood
-
-      - name: profile
         run: |
-          python3 moodboard/moodreview.py check examples/invitation.mood \
-            --profile examples/brand.moodprofile
+          python3 moodboard/moodfmt.py fmt --check examples/studio/boards/invitation.mood
+          python3 moodboard/moodfmt.py fmt --check examples/studio/boards/doser.mood
+
+      - name: invitation against its profile
+        run: |
+          python3 moodboard/tools/check.py examples/studio/boards/invitation.mood \
+            --profile examples/studio/design/brand.moodprofile --json > boards-report.json
+
+      - name: doser against its profile
+        run: |
+          python3 moodboard/tools/check.py examples/studio/boards/doser.mood \
+            --profile examples/studio/design/hardware.moodprofile --json > doser-report.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boards-report
+          path: |
+            boards-report.json
+            doser-report.json
+          if-no-files-found: ignore

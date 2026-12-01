@@ -40,7 +40,7 @@ BOARD = """mood/1 view-test
 [meta]
 title    View test
 scope    board
-owner    studio
+owner    human
 date     2026-11-29
 
 [brief]

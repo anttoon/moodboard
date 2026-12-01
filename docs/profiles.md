@@ -1,6 +1,6 @@
 # Profiles and adapters: one standard, two ends of the spectrum
 
-Companion to `moodboard-standard.md`. That file argues *what* the standard is.
+Companion to `standard.md`. That file argues *what* the standard is.
 This one fixes *where its boundary is*, so the same board can serve a 75-year-old
 with a chat window and a studio that can be fired for the wrong hex.
 
@@ -52,7 +52,7 @@ technical vocabulary who wants an invitation page.
 - **Validation** is the checklist twin — the same rules, stated in prose, applied
   by the model to its own output. `moodfmt validate` stays optional.
 - **References** may be sentences and colour swatches. No licence search, no
-  photo pipeline, no image model. `seventyfive.mood` is six cards, four text refs and
+  photo pipeline, no image model. `gran75.mood` is six cards, four text refs and
   two colours: 703 bytes of text, a 31 KB board, zero network requests.
 - **The spine still exists.** Direction ("that one, and nothing with confetti"),
   target (one picture of the finished card at phone size), verdict ("the top is
@@ -135,12 +135,33 @@ Three consequences, all of them format obligations rather than tooling:
 3. **Small diffs.** Adding a ref is one line, changing a colour is one line.
    A board whose diff is unreadable cannot be reviewed by any tool.
 
-`moodboard/moodreview.py` is the thin missing piece: `check` is a compiler (exit
-0 clean, 1 findings, 2 parse error) and `packet` renders what a bot posts —
-structural diff, findings anchored to the lines that caused them, before/after
-boards, review state. No service, no account, no key. A profile changes in its
-own commit, so the rules are reviewed as strictly as the board: that is the
-answer to *who reviews the reviewer*.
+`moodboard/moodprofile.py` is the engine: one parser, one evaluator, one
+formatter. `moodboard/tools/check.py` owns everything *about the file* — does it
+parse, does it render, does it package — and consults the engine at the end;
+`moodreview check` is the engine plus a diff. Both answer with the one exit
+table in `docs/spec.md` §12: 0 clean, 2 unparseable, 3 broken render,
+4 breaks the profile. A pipeline can branch on either door and get the same
+answer. `packet` renders what a bot posts — structural diff, findings anchored
+to the lines that caused them, before/after boards, review state. No service, no
+account, no key. Findings are sorted by (line, rule), so two runs over the same
+board print identical output and a posted review never churns.
+
+A profile changes in its own commit, so the rules are reviewed as strictly as
+the board: that is the answer to *who reviews the reviewer*.
+
+Four commands, one review:
+
+```bash
+moodreview.py check board.mood --profile design/brand.moodprofile       # exit 0, 2 or 4
+moodreview.py review --new board.mood --profile design/brand.moodprofile --format markdown
+moodreview.py review --new board.mood --old main.mood --profile design/brand.moodprofile --format github
+moodreview.py packet main.mood board.mood --profile design/brand.moodprofile -o packet.html
+```
+
+`--format github` prints `{event, verdict, body, comments}` — the JSON a bot
+hands to the review API, one inline comment per finding on the line that caused
+it. Nothing in it is posted by the tool; posting is a separate, human-approved
+step, which is why the payload is JSON and not a network call.
 
 Reserved, not built: a **hostile reviewer** agent that argues against a board —
 no named anti-reference, a target that is not a real surface, refs that merely
@@ -153,6 +174,8 @@ has the slots it needs: author, state, line anchors.
 
 - Does a profile version independently of the board, or travel inside it?
 - When a profile fails a board, is that an error (bad file) or a finding (bad
-  design)? Probably the former: the gate is mechanical, the critique is human.
+  design)? Answered by the exit table: it is its own code, 4 — the board parses,
+  the render works, and the design is the thing being argued about. A CI step
+  can fail on 2 and 3 while a human reads 4.
 - How does a novice's board get *upgraded* when a professional picks it up —
   keep the six cards, add the profile, or start again?

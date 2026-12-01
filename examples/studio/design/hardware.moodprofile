@@ -1,0 +1,18 @@
+.moodprofile hardware@1
+# Constraints for a physical product. The note carries the numbers that decide
+# whether it can be made; the profile only checks that they are there, that the
+# "must not" is written down in the builder's own words, and that nobody is
+# arguing from a render before the geometry exists.
+
+[require]
+note         all        "a ref without words is a picture"
+refs         >= 6       "six cards is the floor for a decision"
+colors       <= 4       "shell, metal, gasket, one accent — no more"
+tags.nogo    >= 1       "say what it must not become, in the words the builder will use"
+tags.dfm     >= 1       "one ref has to speak about how it is made, not how it looks"
+by.human     >= 3       "at least three refs are theirs, not the model's"
+
+[forbid]
+word         beautiful  "beauty is the result; say what produces it"
+tag          render     "a hero render before the geometry is real is a promise nobody can keep"
+brief        premium    "a price, not a direction"

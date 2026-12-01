@@ -1,0 +1,16 @@
+mood/1 invitation
+
+[meta]
+title Inbjudan 75
+scope one invitation page, phone-first
+
+[brief]
+intent an invitation worth sending, with depth behind the type
+
+[refs]
+r1 text @0,0 420x280 - by=human tags=form "one sheet, generous margins, nothing to scroll"
+r2 color @440,0 420x280 #EFE6D8 by=human tags=ground "warm paper, a shade deeper; flat, never a wash"
+r3 text @880,0 420x280 - by=llm tags=type "serif with a cut edge; no script, no gold"
+r4 color @0,300 420x280 #9E3B2E by=human tags=accent "the red of an envelope liner, once"
+r5 text @440,300 420x280 - by=llm tags=copy "date, place, by when: plain words, big"
+r6 text @880,300 420x280 - by=human tags=anti "not: foil, confetti, clip-art, anything called elegant"

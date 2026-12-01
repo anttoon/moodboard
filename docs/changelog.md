@@ -1,0 +1,103 @@
+# Changelog and status
+
+Two things live here: what changed, and — more useful — what is actually true
+today. Nothing moves into **exists** without a command in this repository that
+runs and a test that would fail if it stopped.
+
+## v1 — board review and acceptance
+
+The release that makes the loop real: a board is reviewed like code, a rule file
+is the gate, and a reviewer argues behind a fixed contract.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| `.mood` v1: text board, one ref per line, canonical form | `python3 moodboard/moodfmt.py fmt --check examples/studio/boards/invitation.mood` |
+| Validator with named fixes (`line 4: invalid position '@nope' …`) | `python3 moodboard/moodfmt.py validate <board>` |
+| Renderer: `static` (no script), `interactive`, `edit` | `python3 moodboard/moodview.py <board> -o board.html --mode static` |
+| Profiles: counted rules with reasons, grammar version gate | `python3 moodboard/moodreview.py check <board> --profile <profile>` |
+| Checklist: the same rules as questions, no repository needed | `python3 moodboard/moodreview.py checklist <board> --profile <profile>` |
+| One exit table for every tool: 0 clean, 2 unparseable, 3 broken render, 4 profile | `tests/test_check_profile.py` asserts both front doors agree |
+| Review as data: text, JSON, markdown, GitHub payload, HTML packet | `python3 moodboard/moodreview.py review --new … --old … --format github` |
+| Adversarial reviewer `stub@1`, four objections a rule cannot make | `python3 moodboard/moodreview.py review … --reviewer stub` |
+| Model reviewer adapter that fails closed | `tests/test_reviewer_contract.py` |
+| Optional `[work]` spine: direction, target, bar, rounds | `tests/test_work_spine.py`; old boards round-trip byte-identically |
+| Physical-product boards: `process`, `tolerance`, `budget` in the brief | `examples/studio/boards/doser.mood`, `tests/test_hardware_board.py` |
+| CI gate + CODEOWNERS | `.github/workflows/boards.yml` |
+| The whole story, replayable in a temp repo | `examples/studio/replay.sh --keep` |
+
+### exists but unproven
+
+| Thing | What would prove it |
+| --- | --- |
+| The CI gate on a real pull request | A PR whose first commit breaks the profile and whose second fixes it — green in GitHub, not just locally |
+| The model reviewer on a real board | A recording of one model run producing valid JSON; today only the contract and the fail-closed path are tested |
+| A third party using the format | Someone else's board, not written by this repository |
+
+### proposed
+
+- **Three candidate directions, one chosen.** The only standard rule without a
+  home; today a board can carry an anti-reference but not "we tried three".
+- A GitHub App, so the packet posts itself instead of a bot script.
+- `--profile` inside `moodfmt validate`, so there is one entry point instead of
+  two front doors.
+- Hosting, if anyone asks for it: the bet here is that files and a check beat a
+  service.
+
+## Release transcript
+
+Run from the repository root on 2026-12-01. Nothing below is retyped by hand.
+
+```
+$ python3 -m unittest discover -s tests
+Ran 242 tests in 17.136s
+OK
+```
+
+```
+$ python3 moodboard/tools/check.py tests/fixtures/studio/red.mood \
+    --profile examples/studio/design/brand.moodprofile
+  FAIL profile       tests/fixtures/studio/red.mood: forbid brief elegant [intent] the brief says 'elegant' — a word that means nothing to a builder
+  FAIL profile       tests/fixtures/studio/red.mood:12: forbid tag gradient [r2] r2 is tagged 'gradient' — the 2021 tell; we ship flat colour
+  FAIL profile       tests/fixtures/studio/red.mood:12: require note all [r2] r2 has no note — a ref without words is a picture
+exit=4
+```
+
+```
+$ python3 moodboard/moodreview.py checklist tests/fixtures/studio/red.mood \
+    --profile examples/studio/design/brand.moodprofile
+Checklist — tests/fixtures/studio/red.mood
+Rules — examples/studio/design/brand.moodprofile (7 in all)
+
+[ ] 1. every card and group has words
+       (a ref without words is a picture)
+       → r2: r2 has no note — a ref without words is a picture
+[x] 2. at least 6 cards
+       (six cards is the floor for a decision)
+[x] 3. at most 3 colours
+```
+
+```
+$ python3 moodboard/moodreview.py packet tests/fixtures/studio/main.mood \
+    tests/fixtures/studio/red.mood --profile examples/studio/design/brand.moodprofile \
+    --format github
+{
+  "verdict": "changes-requested",
+  "event": "REQUEST_CHANGES",
+  "body": "### Review \u00b7 Review a board\n\n`tests/fixtures/studio/red.mood` \u00b7 branch `feature` \u00b7 profile `brand.moodprofile` \u00b7 **Changes requested**\n\nThe profile brand.moodprofile fails on 3 point(s). This is a check, not an opinion: fix the board, or change the profile in its own commit so the rule change is reviewable too. Nothing here argues about taste.\n\n| line | rule | finding |\n| --- | --- | --- |\n| brief | `forbid brief elegant` | the brief says 'elegant' \u2014 a word that means nothing to a builder |\n| `tests/fixtures/studio/red.mood:12` | `forbid tag gradient` | r2 is tagged 'gradient' \u2014 the 2021 tell; we ship flat colour |\n| `tests/fixtures/studio/red.mood:12` | `require note all` | r2 has no note \u2014 a ref without words is a picture |\n\n**What changed:** 1 edited, 1 rewrote.\n\n- `edited` r2 \u2014 colour '#EFE6D8' \u2192 '#E7DFF2'; note 'warm paper, a shade deeper; flat, never a wash' \u2192 ''; tags 'ground' \u2192 'ground,gradient'; by 'human' \u2192 'llm'\n- `rewrote` intent \u2014 brief\n\n<details><summary>Brief</summary>\n\n- **intent** \u2014 a warm, elegant invitation with depth behind the type\n\n</details>\n\n<details><summary>Profile rules applied</summary>\n\n- `require note all` \u2014 a ref without words is a picture\n- `require refs >= 6` \u2014 six cards is the floor for a decision\n- `require colors <= 3` \u2014 a palette is three colours\n- `require tags.anti >= 1` \u2014 say what it must not become\n- `require by.human >= 2` \u2014 at least two refs are theirs, not the model's\n- `forbid tag gradient` \u2014 the 2021 tell; we ship flat colour\n- `forbid brief elegant` \u2014 a word that means nothing to a builder\n\n</details>\n\n<sub>Posted by `moodreview` \u2014 a profile check, not an opinion.</sub>",
+  "comments": [
+    {
+exit=4
+```
+
+```
+$ ./examples/studio/replay.sh
+  "verdict": "approved"
+}
+
+Packets:
+  -rw-r--r--  1 antonbjorklund  staff  77775 Dec  1 14:27 /var/folders/g4/gsj17_c957l641zm2_43dxs40000gn/T//moodreview.VE5U0j/out/1-changes-requested.html
+  -rw-r--r--  1 antonbjorklund  staff  76439 Dec  1 14:27 /var/folders/g4/gsj17_c957l641zm2_43dxs40000gn/T//moodreview.VE5U0j/out/2-approved.html
+Deleted: /var/folders/g4/gsj17_c957l641zm2_43dxs40000gn/T//moodreview.VE5U0j  (rerun with --keep to inspect)
+```

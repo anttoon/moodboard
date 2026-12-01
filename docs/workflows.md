@@ -1,6 +1,6 @@
 # Worked example: one designer's loop, in detail
 
-Appendix to `docs/moodboard-standard.md`. Nothing here is the thesis — it is one
+Appendix to `docs/standard.md`. Nothing here is the thesis — it is one
 publicly-documented instance of the same loop, recorded precisely because the
 details (one image per section, extract-and-regenerate, verify in a browser) are
 the parts nobody writes down.

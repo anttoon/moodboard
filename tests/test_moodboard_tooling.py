@@ -41,8 +41,11 @@ def _load(module_name: str, path: Path, *, register: str | None = None):
 if str(MOODBOARD) not in sys.path:
     sys.path.insert(0, str(MOODBOARD))
 
-moodfmt = _load("moodfmt", MOODBOARD / "moodfmt.py")
-moodview = _load("moodview", MOODBOARD / "moodview.py")
+# Registered under test-only names: a module called "moodfmt" here would shadow
+# the one every other test imports, and a second copy of a module means a second
+# MoodError class — assertRaises silently stops catching anything.
+moodfmt = _load("_tooling_moodfmt", MOODBOARD / "moodfmt.py")
+moodview = _load("_tooling_moodview", MOODBOARD / "moodview.py")
 checkmod = _load("moodboard_check", MOODBOARD / "tools" / "check.py", register="moodboard_check")
 servemod = _load("moodboard_serve", MOODBOARD / "serve.py", register="moodboard_serve")
 plugins = __import__("plugins")

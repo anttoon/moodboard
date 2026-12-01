@@ -30,7 +30,7 @@ percentages of it, so it fits any container with no JS. Font sizes use container
 query units, so type scales with the board instead of pinning to pixels.
 
 Stdlib only. Read-only: the view never writes a board. Editing belongs to a host
-bridge that owns the file (see docs/moodboard-spec.md §8–9).
+bridge that owns the file (see docs/spec.md §8–9).
 """
 
 from __future__ import annotations
@@ -353,7 +353,7 @@ _CSS = """
     letter-spacing: -.02em; font-weight: 620;
   }
   /* The signature is a credit line, not the last words of the sentence: an
-     inline span made "not a widget you dismiss" run straight into the signature. */
+     inline span made "not a widget you dismiss" run straight into "human". */
   .ref.k-text .q { display: block; }
   .ref.k-text .by {
     display: block; margin-top: calc(10px * var(--k, 1)); text-align: left;
