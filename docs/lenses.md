@@ -17,9 +17,9 @@ lives inside the format, the format rots every time the models change.
 So: the profile stays the gate, and opinions live in **lenses**.
 
 ```
-$ python3 moodboard/moodlens.py run moodboard/examples/beige-saas.mood \
+$ python3 moodboard/moodlens.py run examples/beige-saas.mood \
     --profile moodboard/examples/studio.moodprofile --only tells
-board  moodboard/examples/beige-saas.mood
+board  examples/beige-saas.mood
 gate   moodboard/examples/studio.moodprofile
   ok   parse        6 refs, 2 annots
   FAIL profile      require by.human >= 3 [by.human] refs placed by 'human' is 0,
@@ -199,8 +199,8 @@ useful kind of lens: no skills to install, no API key, and it finishes in about
 ten seconds.
 
 ```
-$ python3 moodboard/moodlens.py run moodboard/examples/beige-saas.mood --only codex-critic
-board  moodboard/examples/beige-saas.mood
+$ python3 moodboard/moodlens.py run examples/beige-saas.mood --only codex-critic
+board  examples/beige-saas.mood
 lens   codex-critic@2026.11
   reported     6 findings
     named-tension  Add a named tension between calm restraint and persuasive
