@@ -9,6 +9,7 @@ never overwrite a good file.
 from __future__ import annotations
 
 import base64
+import hashlib
 import importlib.util
 import json
 import os
@@ -680,6 +681,83 @@ class StaticGate(unittest.TestCase):
         self.assertIn('aria-modal', src)
         self.assertIn("function trapFocus", src)
         self.assertTrue('setAttribute("inert"' in src or ".inert =" in src)
+
+
+class TheGateNamesEverythingItSaw(unittest.TestCase):
+    """`scripts/check_repo.py` reports every phase, not just the first to complain.
+
+    `MANIFEST.sha256` is what makes a published tree provable: every claimed file
+    is a hash the publisher wrote, so an edit after the publish is a named
+    failure. A gate that returns the moment the scan finds something lets an
+    attacker plant a harmless line — a home path — and hide the unsigned edit
+    behind it, which is a gate the attacker steers. The check reads `git ls-files`
+    and its own directory, so the scenario is a scratch repo holding a copy of
+    the shipped script, in either layout.
+    """
+
+    # Assembled from parts: the published copy of this test must not itself
+    # carry the string the gate refuses.
+    HOME_PROBE = "/" + "Users" + "/hostile"
+
+    def _script(self) -> Path:
+        for candidate in (
+            ROOT / "moodboard" / "scripts" / "check_repo.py",
+            ROOT / "scripts" / "check_repo.py",
+        ):
+            if candidate.is_file():
+                return candidate
+        raise AssertionError("check_repo.py is in neither layout")
+
+    def _scratch(self, files: dict[str, str], claimed: dict[str, str]) -> Path:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / "scripts").mkdir()
+        shutil.copy2(self._script(), root / "scripts" / "check_repo.py")
+        for name, text in files.items():
+            (root / name).write_text(text, encoding="utf-8")
+        manifest = "".join(
+            f"{hashlib.sha256(text.encode()).hexdigest()}  {name}\n"
+            for name, text in claimed.items()
+        )
+        (root / "MANIFEST.sha256").write_text(manifest, encoding="utf-8")
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "add", *files, "MANIFEST.sha256"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+        )
+        return root
+
+    def _run(self, root: Path) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "scripts/check_repo.py"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    def test_a_scan_finding_does_not_hide_an_unsigned_edit(self) -> None:
+        home = f"{self.HOME_PROBE}/probe\n"
+        root = self._scratch(
+            files={"signed.md": "shipped\n", "edited.md": "signed\n", "home.md": home},
+            claimed={"signed.md": "shipped\n", "edited.md": "signed\n", "home.md": home},
+        )
+        # Edited after the publish: the manifest still holds the old hash.
+        (root / "edited.md").write_text("edited after publish\n", encoding="utf-8")
+        run = self._run(root)
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn(f"home.md: absolute home path {self.HOME_PROBE!r}", run.stdout)
+        self.assertIn("edited.md: hash differs from MANIFEST.sha256", run.stdout)
+        self.assertIn("2 finding(s) in 4 tracked file(s).", run.stderr)
+        self.assertNotIn("signed.md", run.stdout.split("FAIL")[-1])
+
+    def test_a_clean_tree_says_what_it_checked(self) -> None:
+        root = self._scratch(files={"signed.md": "shipped\n"}, claimed={"signed.md": "shipped\n"})
+        run = self._run(root)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("2 tracked files, nothing that must not be published.", run.stdout)
+        self.assertIn("1 of them match MANIFEST.sha256", run.stdout)
 
 
 if __name__ == "__main__":

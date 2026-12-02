@@ -132,15 +132,9 @@ def main(argv: list[str] | None = None) -> int:
         if ASSIGNED_SECRET_RE.search(text):
             findings.append(f"{name}: looks like an assigned secret")
 
-    if findings:
-        for line in findings:
-            print(f"  FAIL  {line}")
-        print(f"\n{len(findings)} finding(s) in {len(files)} tracked file(s).", file=sys.stderr)
-        return 1
-
     manifest_path = ROOT / MANIFEST_FILE
+    claimed: dict[str, str] = {}
     if manifest_path.is_file():
-        claimed: dict[str, str] = {}
         for line in manifest_path.read_text().splitlines():
             if not line.strip():
                 continue
@@ -158,17 +152,21 @@ def main(argv: list[str] | None = None) -> int:
             if name in claimed or is_accounted(name):
                 continue
             findings.append(f"{name}: tracked but not claimed by {MANIFEST_FILE}")
-        if findings:
-            for line in findings:
-                print(f"  FAIL  {line}")
-            print(f"\n{len(findings)} finding(s) against {MANIFEST_FILE}.", file=sys.stderr)
-            return 1
-        print(f"{len(files)} tracked files, nothing that must not be published.")
-        print(f"{len(claimed)} of them match {MANIFEST_FILE}: this tree is what the publisher wrote.")
-        return 0
+
+    # Both phases always run, and one report carries everything either of them
+    # saw: a gate that returns at the first thing it dislikes can be steered by
+    # the attacker, who plants something harmless to hide something worse.
+    if findings:
+        for line in findings:
+            print(f"  FAIL  {line}")
+        print(f"\n{len(findings)} finding(s) in {len(files)} tracked file(s).", file=sys.stderr)
+        return 1
 
     print(f"{len(files)} tracked files, nothing that must not be published.")
-    print(f"(no {MANIFEST_FILE} in this tree — the projection cannot be checked here.)")
+    if claimed:
+        print(f"{len(claimed)} of them match {MANIFEST_FILE}: this tree is what the publisher wrote.")
+    else:
+        print(f"(no {MANIFEST_FILE} in this tree — the projection cannot be checked here.)")
     return 0
 
 
