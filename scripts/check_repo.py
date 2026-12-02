@@ -77,10 +77,6 @@ KEY_SHAPES_RE = re.compile(
 ASSIGNED_SECRET_RE = re.compile(
     r"(?i)\b(?:api[_-]?key|secret|token|password)\s*[=:]\s*['\"]?[A-Za-z0-9/+_-]{24,}"
 )
-TEXT_SUFFIXES = {
-    ".md", ".mood", ".moodprofile", ".py", ".js", ".json", ".yaml", ".yml",
-    ".txt", ".sh", ".html", ".css", ".svg", ".toml", ".cfg", ".ini",
-}
 MAX_BYTES = 2_000_000
 
 
@@ -115,9 +111,14 @@ def main(argv: list[str] | None = None) -> int:
         if size > MAX_BYTES:
             findings.append(f"{name}: {size} bytes — too large to be part of the format")
             continue
-        if path.suffix not in TEXT_SUFFIXES:
+        raw = path.read_bytes()
+        if b"\x00" in raw[:8192]:
+            # Binary, by the only test that does not need a suffix: text does not
+            # carry NULs, and a suffix list always has a hole (`tests/e2e/*.mjs`
+            # and the extensionless fixtures were in it, so home paths and keys in
+            # them passed "nothing that must not be published").
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = raw.decode("utf-8", errors="replace")
         if not text.strip() and path.name not in ALLOWED_EMPTY:
             findings.append(f"{name}: empty file")
         for match in HOME_PATH_RE.finditer(text):

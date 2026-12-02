@@ -67,11 +67,14 @@ class ExampleBoardTests(unittest.TestCase):
         The published tree ships the boards twice: `examples/` is what the docs
         quote, `moodboard/examples/` is what the tools default to. Globbing only
         the second copy left the first unchecked, so a non-canonical board a
-        reader opens passed this test and failed `fmt --check` by hand.
+        reader opens passed this test and failed `fmt --check` by hand. The walk
+        is recursive because the tree also ships boards under
+        `examples/studio/boards/` — a flat glob named "every shipped board" and
+        checked five of them while two sat one directory down.
         """
         roots = (ROOT / "moodboard" / "examples", ROOT / "examples")
         examples = sorted(
-            {path.resolve() for base in roots if base.is_dir() for path in base.glob("*.mood")}
+            {path.resolve() for base in roots if base.is_dir() for path in base.rglob("*.mood")}
         )
         self.assertGreaterEqual(len(examples), 3)
         for path in examples:
