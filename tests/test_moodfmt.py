@@ -65,7 +65,7 @@ class ExampleBoardTests(unittest.TestCase):
         formatter and was silently rewritten by the first `fmt`.
 
         The published tree ships the boards twice: `examples/` is what the docs
-        quote, `examples/` is what the tools default to. Globbing only
+        quote, `moodboard/examples/` is what the tools default to. Globbing only
         the second copy left the first unchecked, so a non-canonical board a
         reader opens passed this test and failed `fmt --check` by hand.
         """
@@ -222,7 +222,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_text_ref_needs_dash_target(self) -> None:
         self.expect_error(
-            board_with(section("refs", 'r7 text @0,0 100x100 by=human "sentence"')),
+            board_with(section("refs", 'r7 text @0,0 100x100 by=anton "sentence"')),
             "text refs take",
         )
 

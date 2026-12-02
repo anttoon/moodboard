@@ -110,7 +110,7 @@ class GeneratedDocs(unittest.TestCase):
         self.assertEqual(numbers, list(range(1, len(rules) + 1)))
 
     def test_the_published_checklist_is_current(self) -> None:
-        """docs/checklist.md is output, not prose: regenerate or fail."""
+        """docs/moodboard-checklist.md is output, not prose: regenerate or fail."""
         proc = run(
             [
                 "moodboard/moodreview.py",
@@ -126,7 +126,7 @@ class GeneratedDocs(unittest.TestCase):
         blocks = [re.sub(r"\A[A-Za-z0-9_+.-]*\n", "", b.strip("\n")) for b in page.split("```")]
         published = [b for b in blocks if b.startswith("Checklist — ")]
         self.assertEqual(len(published), 1, "the page should carry exactly one generated block")
-        self.assertEqual(published[0], proc.stdout.strip("\n"), "regenerate docs/checklist.md")
+        self.assertEqual(published[0], proc.stdout.strip("\n"), "regenerate docs/moodboard-checklist.md")
 
 
 if __name__ == "__main__":

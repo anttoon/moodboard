@@ -376,8 +376,16 @@ class QualityRubric(unittest.TestCase):
     """
 
     def test_eight_rows_and_every_row_names_a_command(self) -> None:
-        # one string, not path parts: the publisher rewrites this to docs/quality.md
-        text = (ROOT / "docs/quality.md").read_text(encoding="utf-8")
+        # Probe both layouts: the source tree prefixes docs pages, the published
+        # mirror does not. This test ships into that mirror, and tests are
+        # published byte for byte — so it must open whichever name is there.
+        for candidate in ("moodboard-quality.md", "quality.md"):
+            if (ROOT / "docs" / candidate).is_file():
+                page = ROOT / "docs" / candidate
+                break
+        else:  # pragma: no cover - a tree with no rubric page
+            self.fail("no scoring page under docs/")
+        text = page.read_text(encoding="utf-8")
         rows = [line for line in text.splitlines() if re.match(r"^\|\s*\d+\s*\|", line)]
         numbers = [line.strip("| ").split("|")[0].strip() for line in rows]
         self.assertEqual(numbers, [str(n) for n in range(1, 11)], "the rubric lost or reordered a row")
@@ -453,7 +461,7 @@ class ProsePaths(unittest.TestCase):
     """A path a page names in prose is a promise, and promises get checked.
 
     The gate printed `0 broken link(s)` on a page that sent a reader to
-    `docs/review/hostile.md`, because only `[text](target)` was ever
+    `docs/board-review/hostile.md`, because only `[text](target)` was ever
     resolved. A repository path in backticks is the same promise in a sentence.
     The escape hatch exists so a citation of another project's file — or a path
     the reader will create — can still be mentioned.
@@ -507,7 +515,7 @@ class ProsePaths(unittest.TestCase):
 
     def test_a_named_directory_that_does_not_exist_is_a_failure(self) -> None:
         # The path ending in `/` was read as "some directory somewhere" and
-        # never resolved. `docs/review/` shipped that way into a tree
+        # never resolved. `docs/board-review/` shipped that way into a tree
         # where only `docs/review/` exists, and the gate said nothing.
         problems = self.flags("The packets live in `docs/never-a-directory/` today.")
         self.assertEqual(len(problems), 1, problems)
@@ -522,14 +530,14 @@ class ProsePaths(unittest.TestCase):
         publisher = self.root / "scripts" / "publish_moodboard.py"
         publisher.parent.mkdir()
         publisher.write_text(
-            'MANIFEST = [("docs/review/hostile.md", "docs/review/hostile.md")]\n',
+            'MANIFEST = [("docs/board-review/hostile.md", "docs/review/hostile.md")]\n',
             encoding="utf-8",
         )
-        self.assertEqual(self.flags("The packet is in `docs/review/`."), [])
+        self.assertEqual(self.flags("The packet is in `docs/board-review/`."), [])
         publisher.unlink()
-        problems = self.flags("The packet is in `docs/review/`.")
+        problems = self.flags("The packet is in `docs/board-review/`.")
         self.assertEqual(len(problems), 1, problems)
-        self.assertIn("missing named directory docs/review/", problems[0])
+        self.assertIn("missing named directory docs/board-review/", problems[0])
 
 
 if __name__ == "__main__":

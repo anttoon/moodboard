@@ -53,7 +53,16 @@ const arg = (name, fallback) => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
 };
 
-const BOARD = path.resolve(ROOT, arg("board", "examples/home-automation.mood"));
+// The examples live beside the code in the source tree and at the root of a
+// published tree, so the default probes both layouts.
+const exampleBoard = () => {
+  for (const rel of ["moodboard/examples/home-automation.mood", "examples/home-automation.mood"]) {
+    if (existsSync(path.resolve(ROOT, rel))) return rel;
+  }
+  throw new Error("no examples/home-automation.mood under the root");
+};
+
+const BOARD = path.resolve(ROOT, arg("board", exampleBoard()));
 const SERVE = path.resolve(ROOT, "moodboard/serve.py");
 const PYTHON = process.env.PYTHON || "python3";
 

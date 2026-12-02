@@ -40,7 +40,7 @@ BOARD = """mood/1 view-test
 [meta]
 title    View test
 scope    board
-owner    human
+owner    anton
 date     2026-11-29
 
 [brief]
@@ -207,14 +207,14 @@ class StaticMarkupTests(unittest.TestCase):
 
     def test_text_byline_is_a_credit_line_not_the_sentence(self):
         # The byline is its own block line; as an inline span it read as the
-        # last words of the quote ("not a widget you dismiss human").
+        # last words of the quote ("not a widget you dismiss anton").
         src = (
             "mood/1 byline\n\n[meta]\ntitle Byline\n\n[brief]\nintent one sentence\n\n[refs]\n"
-            'r1 text @0,0 300x90 - by=human "A room you can walk into"\n'
+            'r1 text @0,0 300x90 - by=anton "A room you can walk into"\n'
         )
         path = self.dir / "byline.mood"
         html = moodview.render(moodfmt.parse(src, str(path)), path, inline=True)
-        self.assertIn('<span class="by">human</span>', html)
+        self.assertIn('<span class="by">anton</span>', html)
         self.assertNotIn("margin-left:.6em", html)
         self.assertIn(".ref.k-text .by {", html)
         self.assertRegex(html, r"\.ref\.k-text \.by \{[^}]*display: block")

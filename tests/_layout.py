@@ -1,6 +1,6 @@
 """Where the files a test needs live, in either supported layout.
 
-Two layouts ship: the source tree (`examples/`, docs prefixed
+Two layouts ship: the source tree (`moodboard/examples/`, docs prefixed
 `moodboard-`) and the published mirror (examples at the root, docs unprefixed).
 A test that hardcodes one of them passes in the repo it was written in and fails
 in the copy a stranger clones — which is exactly how a green suite hid a broken
