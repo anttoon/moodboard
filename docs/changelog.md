@@ -32,6 +32,37 @@ must quote the board, and cannot change an exit code.
   has read the same board for every version of itself.
 - No score, no ranking of lenses, no marketplace. A lens is a file someone chose.
 
+## v1.2 — the sentence fits its card
+
+Two use-trials (a 75-year-old making an invitation, a two-person product studio
+laying out a doser) independently reported the same defect: at 800 px the cards
+scale with the sheet and the sentences inside them do not. Notes overran their
+frames, rows collided, and `moodboard/tools/check.py` still said `ok`. The renderer was
+sizing text in screen pixels; the gate had no opinion about text at all.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| One sentence is sized in sheet units, so the frame and its words scale together | `tests/test_moodview.py`, class `StaticMarkupTests`: `test_fit_is_computed_in_sheet_units_not_screen_pixels` |
+| Only the card that needs shrinking shrinks; a card that already fits carries no sizing rule | `tests/test_moodview.py`, class `StaticMarkupTests`: `test_a_sentence_is_shrunk_only_in_the_card_that_needs_it` |
+| The byline costs the same fraction of whatever size the sentence ends up at, at every sheet width | `moodboard/moodview.py` `_TEXT_BY_EM`, pinned by `test_text_byline_is_a_credit_line_not_the_sentence` |
+| A sentence that cannot be shown whole fails the gate with exit 3, naming the ref | `tests/test_moodboard_tooling.py`, class `CheckGate`: `test_a_sentence_the_frame_would_clip_fails_the_gate` |
+| A sentence that fits earns no text failure | same class: `test_a_sentence_that_fits_does_not_earn_a_text_failure` |
+
+### not yet
+
+- The `text` check is arithmetic, not pixels: it predicts whether a sentence fits
+  using the same widths the renderer uses, but nothing in the suite opens the
+  page and measures the result. The 600/800/1400 px measurements that proved the
+  fix live in the trial reports, not in this repository.
+- The shipped CI workflow filters `examples/**`. A team that keeps 120 boards in
+  `boards/` gets no run at all, and a board names its author with `by=`, not its
+  owner — the production trial hit both on Monday morning.
+- The full suite takes about six minutes, almost all of it the editor e2e. A CI
+  job that waits that long for a board check will be routed around; the gate
+  itself is 2.6 seconds across 120 boards.
+
 ## v1 — board review and acceptance
 
 The release that makes the loop real: a board is reviewed like code, a rule file

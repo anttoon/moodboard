@@ -220,6 +220,55 @@ class StaticMarkupTests(unittest.TestCase):
         self.assertRegex(html, r"\.ref\.k-text \.by \{[^}]*display: block")
         self.assertRegex(html, r"\.ref\.k-text \.by \{[^}]*text-transform: uppercase")
 
+    # A board drawn at 1400 wide with a card a third of that width is exactly
+    # the case the use-trial hit: the type was a fixed share of the artboard,
+    # so a long sentence ran out of the card and the frame clipped it.
+    WIDE = (
+        "mood/1 wide\n\n[meta]\ntitle Wide\n\n[brief]\nintent one long sentence in a small card on a wide sheet\n\n[refs]\n"
+        'r1 text @0,0 320x140 - by=human "the auger bore sets the dose, not the shell, and the bearing is pressed at the top of a printed boss so the seam can stay straight"\n'
+        'r2 text @0,200 700x260 - by=human "short enough to fit"\n'
+        'r3 text @0,500 300x120 - by=human "the auger bore sets the dose, not the shell, and the bearing is pressed at the top of a printed boss so the seam can stay straight"\n'
+        "r4 color @1300,0 100x100 #2A2825 by=human\n"
+    )
+
+    def _wide(self):
+        path = self.dir / "wide.mood"
+        path.write_text(self.WIDE, encoding="utf-8")
+        board = moodfmt.parse(self.WIDE, str(path))
+        return board, path, moodview.render(board, path, inline=True, mode="static")
+
+    def test_fit_is_computed_in_sheet_units_not_screen_pixels(self):
+        # The number the gate computes and the number the browser lays out are
+        # the same quantity: a share of the artboard width (cqw). A percentage
+        # in screen px cannot be checked, because the gate never sees a screen.
+        board, path, _ = self._wide()
+        payload = moodview.build_payload(board, path, inline=False)
+        bx1, _, bx2, _ = moodview.bounds(payload)
+        art_w = bx2 - bx1
+        refs = {r["id"]: r for r in payload["refs"]}
+        long_note = refs["r1"]["note"]
+        roomy, _ = moodview.text_fit(long_note, 700, 260, art_w, True)
+        shrunk, hopeless = moodview.text_fit(long_note, 320, 140, art_w, True)
+        stuck, stuck_hard = moodview.text_fit(long_note, 300, 120, art_w, True)
+        self.assertIsNone(roomy)  # nothing to do: the sentence already fits
+        self.assertAlmostEqual(shrunk + 0.0, shrunk)  # a percentage, not a bool
+        self.assertGreater(shrunk, 0.0)
+        self.assertLess(shrunk, moodview._TEXT_SCALE * 100)  # smaller, not equal
+        self.assertFalse(hopeless)
+        self.assertIsNone(stuck)  # no size left that would show it whole
+        self.assertTrue(stuck_hard)
+
+    def test_a_sentence_is_shrunk_only_in_the_card_that_needs_it(self):
+        _, _, html = self._wide()
+        self.assertEqual(html.count('data-fit="shrink"'), 1)
+        self.assertEqual(html.count('data-fit="hard"'), 1)
+        # The hopeless card is set at the floor, expressed the same way: a share
+        # of the sheet. The roomy card carries no fit attribute at all.
+        self.assertIn("1.200cqw", html)
+        self.assertEqual(html.count('class="ref k-text"'), 3)
+        for pct in re.findall(r'data-fit="(?:shrink|hard)"[^>]*font-size:([\d.]+)(cqw|px)', html):
+            self.assertEqual(pct[1], "cqw")
+
     def test_a_clipped_caption_carries_the_whole_note_in_its_title(self):
         # Every caption gets the untruncated sentence (with id and author), so a
         # hover or a screen reader is never limited to the ellipsis.

@@ -13,8 +13,12 @@ so, and the command is still the claim. Nothing here asks you to believe a figur
 you cannot recompute.
 
 The bar is **9.5 on every row**, and rows 1–8 are commands. Rows 9 and 10 are
-not, and no amount of engineering closes them: they need a stranger, and a
-project. They are left open below rather than scored by assertion.
+not commands and no amount of engineering closes them: they need a stranger and a
+project. They have now been measured once, by three use-trials — an agent
+role-playing a person, working from a public clone with no help and no source
+reading, whose transcripts and reports are the evidence. That is a stranger's
+proxy, not a stranger; every trial scored below the bar, and the rows stay open
+until someone who is not an agent says otherwise.
 
 | # | Dimension | Decided by | Measured | Score |
 |---|---|---|---|---|
@@ -26,11 +30,15 @@ project. They are left open below rather than scored by assertion.
 | 6 | A lens never approves, and *unavailable* never looks like *pass* | `for c in "--only claude-design" "--only stub" "--only claude-design --allow-unavailable" "--only tells --strict-lenses" "--only tells"; do CLAUDE_SKILLS_DIR= python3 moodboard/moodlens.py run examples/beige-saas.mood $c >/dev/null 2>&1; echo "$c -> $?"; done` (one command, five runs) | that command prints `5`, `5`, `0`, `4`, `0` in that order: the first `5` is *"asked for claude-design; it could not run"*, so unavailable is not a pass; `--only stub` → 5, because a stub result is not a review and is never counted as a lens that produced one; `--allow-unavailable` → 0; `--only tells --strict-lenses` → 4 while the same run without `--strict-lenses` is the final 0, so that 4 is the lens's findings and not a profile the board already fails; the 0 with `--allow-unavailable` is pinned by `test_saying_yes_to_a_review_that_did_not_happen_is_explicit`, the 5s by `test_an_unavailable_lens_is_not_an_approval` and `test_the_stub_is_wiring_and_never_counts_as_a_review`, and the 4 by `test_strict_lenses_turns_a_lens_finding_into_4` | 9.5 |
 | 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | OK in the clone (~6–7 min; the editor e2e is most of it); `scripts/check_moodboard_tests.sh` runs the same modules from the source tree. The count moves with every test added, so the exit code is the claim and no count is quoted here | 9.5 |
 | 8 | A pointed agent can evaluate it | `python3 scripts/check_docs.py --doc AGENTS.md && env PATH=/usr/bin:/bin "$(command -v python3)" scripts/check_docs.py --doc AGENTS.md` | both runs print `4 replayed, 1 not run, 0 failed` and exit 0, the fifth reported *not run* because a page cannot replay itself; the second run strips `PATH` to `/usr/bin:/bin`, so the fence's four replayable commands hit the same documented codes `0, 0, 4, 5` with no model CLI on the path — none of those codes depends on a login | 9.5 |
-| 9 | A human reads it and wants to keep going | — | not measured; needs a person who did not write it. `docs/quickstart.md` plus the demo is the 60-second path for that person | **open** |
-| 10 | It survived a real project | — | not measured; needs a board someone actually ships against, and `docs/review/hostile.md` is the nearest thing this repo has | **open** |
+| 9 | A human reads it and wants to keep going | a use-trial, not a command: an agent as Inger, 75, laptop for email, phone for everything else, never opened a terminal, given a public clone and a time box | measured, 2 of 5 by the trial's own verdict (`would_use_on_a_real_job: false`). She found the making half missing: `docs/spec.md` says exports are "deliberately absent", so a sendable invitation is hand-written HTML, and the renderer's own output is a wall of cards; the first line of the instructions is a terminal command. The humane half worked: `checklist` printed seven reasoned boxes that taught her the rules off her own board, and exit 4 arrived with a line number and a reason she could read aloud. 44 of her 52 minutes went to walls, itemised in the report. Not re-scored after v1.2: the walls were structural, not the text defect | **open** |
+| 10 | It survived a real project | two use-trials, not a command: an agent as a two-person physical-product studio with a reference photograph and a machinist waiting; and an agent as a design-system lead with 120 boards, six squads and a Monday release gate | measured, **3/5** for the studio and **4/5** for the production (`would_use_on_a_real_job`: false, then true). The studio shipped — gate green (exit 0, 15 of 15 checks), a tool-rendered packet with the verdict on top, a look argued from luminance arithmetic — but only after dropping annotations and groups (the renderer painted over tags and overlapped labels) and trimming colour notes to one ellipsised line: the defect v1.2 fixed, so 3/5 scores the commit it used, not this one. The production found all three failing boards in one 2.6-second pass without one hiding another, and the findings arrived as sentences naming board, rule and breaking value. What it could not do was name the owner, and the shipped CI workflow filters `examples/**` but not a user's `boards/**`, so the 120 boards would not have triggered it at all | **open** |
 
 Rows 9 and 10 are the ones worth your time: everything else is a command, and a
-command can be wrong in a way a person never would be.
+command can be wrong in a way a person never would be. Both are **open**, not
+unmeasured: three use-trials ran, their verdicts are in the cells above, and the
+column stays open because 2/5 and 3/5 and 4/5 are all below the bar and because
+an agent in a role is a proxy for the person the row is named after. The row
+closes when someone who did not write this page tries it for real.
 
 ## What the last hostile review found, and what each finding changed
 

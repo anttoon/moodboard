@@ -220,6 +220,79 @@ class _Geom:
         return f"{(y - self.y1) / self.h * 100:.4f}"
 
 
+# --- the size of a sentence ------------------------------------------------
+
+# A text card's sentence is set in artboard units, not card units: 2.4% of the
+# artboard width. That is the right size for the board — every quote reads at
+# the same weight no matter how big its box is — but it is the wrong size for a
+# small box, and a sentence that does not fit the box it is drawn in is clipped
+# by the frame, losing its last words while the gate says the board is fine.
+# Rather than change the look of every card, the renderer keeps the sentence
+# whole by shrinking only the ones that would not fit, and tells the gate when
+# even the floor cannot hold the words.
+_TEXT_SCALE = 0.024      # fraction of the artboard width — the 2.4cqw above
+_TEXT_FLOOR_RATIO = 0.5  # a card may halve its type, not quarter it
+_TEXT_CHAR_EM = 0.57     # measured mean advance of the sans at 620, -0.02em
+_TEXT_LEADING = 1.22
+# The signature sits under the sentence at .55em with a .62em margin (see the
+# .by rule), both relative to the sentence it belongs to — so it costs 1.17em of
+# whatever size the sentence ends up at, at every sheet width.
+_TEXT_BY_EM = 1.17
+
+
+def _wrap_lines(text: str, width_units: float, size_units: float) -> int:
+    """Lines the sentence takes in a box this wide, at this type size.
+
+    Word wrapping, not character counts: a line breaks at a space, so the
+    measure is how many words fit, which is what a browser will do.
+    """
+    per_line = max(1, int(width_units / (size_units * _TEXT_CHAR_EM)))
+    lines, used = 1, 0
+    for word in text.split():
+        need = len(word) + (1 if used else 0)
+        if used + need <= per_line:
+            used += need
+        else:
+            lines += 1
+            used = len(word)
+    return lines
+
+
+def text_fit(
+    text: str, w_units: float, h_units: float, art_w: float, has_by: bool = False
+) -> tuple[float | None, bool]:
+    """The type size, as a percentage of the artboard width, that keeps the
+    whole sentence inside its box. ``None`` means the default size already fits
+    and the markup is left exactly as it was.
+
+    Returns ``(percent, hopeless)``: ``hopeless`` is true when even the floor
+    cannot hold the sentence, so the author has to shorten the words or draw a
+    bigger card — the renderer will not silently eat a clause.
+    """
+    text = text.strip()
+    if not text:
+        return None, False
+    # 2.4cqw resolves against #world (container-type: inline-size), so in board
+    # units the default is simply 2.4% of the artboard width at every sheet
+    # size. The 11px/34px ends of the clamp only bite on a sheet narrower than
+    # ~460 or wider than ~1400 screen px, which is not the case we are fitting.
+    base = _TEXT_SCALE * art_w
+    floor = base * _TEXT_FLOOR_RATIO
+
+    def height(size: float) -> float:
+        by = _TEXT_BY_EM * size if has_by else 0.0
+        return _wrap_lines(text, w_units, size) * size * _TEXT_LEADING + by
+
+    if height(base) <= h_units:
+        return None, False
+    size = base - 0.5
+    while size > floor:
+        if height(size) <= h_units:
+            return size / art_w * 100.0, False
+        size -= 0.5
+    return None, True
+
+
 # --- markup ---------------------------------------------------------------
 
 _CSS = """
@@ -356,8 +429,8 @@ _CSS = """
      inline span made "not a widget you dismiss" run straight into "human". */
   .ref.k-text .q { display: block; }
   .ref.k-text .by {
-    display: block; margin-top: calc(10px * var(--k, 1)); text-align: left;
-    font: 500 calc(9.5px * var(--k, 1))/1 var(--mono);
+    display: block; margin-top: .62em; text-align: left;
+    font: 500 .55em/1 var(--mono);
     text-transform: uppercase; letter-spacing: .14em; opacity: .45;
   }
   .ref.k-color .frame {
@@ -1189,7 +1262,22 @@ def _ref_markup(ref: dict, geom: _Geom, above: bool = False, tab: bool = False, 
     elif kind == "text":
         body = _esc(ref["note"] or ref["raw"])
         by = f'<span class="by">{_esc(ref["by"])}</span>' if ref["by"] else ""
-        inner = f'<div class="tx" style="width:100%"><span class="q">{body}</span>{by}</div>'
+        pct, hopeless = text_fit(
+            ref["note"] or ref["raw"], ref["w"], ref["h"], geom.w, bool(ref["by"])
+        )
+        if pct is None and not hopeless:
+            fit = ""
+        elif hopeless:
+            # The sentence cannot be shown whole even at the floor: shrink to
+            # the floor anyway so as much as possible survives, and let the gate
+            # name it. data-fit is how tools/check.py finds it.
+            fit = (
+                f' style="width:100%;font-size:{_TEXT_SCALE * _TEXT_FLOOR_RATIO * 100:.3f}cqw"'
+                ' data-fit="hard"'
+            )
+        else:
+            fit = f' style="width:100%;font-size:{pct:.3f}cqw" data-fit="shrink"'
+        inner = f'<div class="tx"{fit}><span class="q">{body}</span>{by}</div>'
     else:  # url
         host, rest = ref["raw"], ""
         try:

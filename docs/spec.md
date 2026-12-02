@@ -521,6 +521,8 @@ exists because the failure is silent otherwise:
 | Check | It fails when | Why that matters |
 |---|---|---|
 | `parse` | `moodfmt.load` rejects the file | nothing downstream can be trusted |
+| `render` | the renderer raises | a board that cannot be drawn is not a board |
+| `text` | a sentence cannot be shown whole in its card, even at the smallest type the renderer will use | the frame clips it: the reader loses the last words and the gate used to say the board was fine |
 | `determinism` | two renders differ | a diff in a PR would stop meaning "the board changed" |
 | `static` | script/iframe/link/object, or any `href`/`srcset` | the git preview and the app sanitiser strip these |
 | `no-network` | `href="http`, `src="http`, `url(http`, `@import` | a board must open on a plane |

@@ -100,6 +100,33 @@ class CheckGate(Fixture):
         self.assertEqual(lenient.exit_code(), 0)
         self.assertNotIn("media", [c["check"] for c in lenient.failed])
 
+    def test_a_sentence_the_frame_would_clip_fails_the_gate(self) -> None:
+        # The use-trial's sharpest complaint: notes overran their cards and the
+        # gate still said ok. A card on a wide sheet with a sentence that cannot
+        # be set whole at any size the renderer will use is a rendering failure,
+        # not a matter of taste, so it exits 3 with `render` and `static`.
+        long_note = (
+            "the auger bore sets the dose, not the shell, and the bearing is "
+            "pressed at the top of a printed boss so the seam can stay straight"
+        )
+        self.board.write_text(
+            "mood/1 clipped\n\n[meta]\ntitle Clipped\n\n[brief]\nintent one long sentence in a small card on a wide sheet\n\n[refs]\n"
+            f'r1 text @0,0 300x120 - by=human "{long_note}"\n'
+            "r2 color @1300,0 100x100 #2A2825 by=human\n",
+            encoding="utf-8",
+        )
+        report = checkmod.check(self.board)
+        self.assertIn("text", [c["check"] for c in report.failed])
+        detail = next(c["detail"] for c in report.checks if c["check"] == "text")
+        self.assertIn("r1", detail)
+        self.assertEqual(report.exit_code(), 3)
+        self.assertEqual(checkmod.main([str(self.board)]), 3)
+
+    def test_a_sentence_that_fits_does_not_earn_a_text_failure(self) -> None:
+        report = checkmod.check(self.board)
+        self.assertIn("text", [c["check"] for c in report.checks])
+        self.assertNotIn("text", [c["check"] for c in report.failed])
+
     def test_json_report_shape(self) -> None:
         report = checkmod.check(self.board)
         payload = {

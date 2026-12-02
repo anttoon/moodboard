@@ -281,6 +281,28 @@ def check(
         return report
     report.add("render", True, f"{len(static)} / {len(interactive)} / {len(edit)} bytes")
 
+    # A sentence that cannot be shown whole in its card is clipped by the frame
+    # — the renderer shrinks type to keep it, but it will not shrink past the
+    # floor, and until now nothing checked the case where even the floor fails.
+    # The arithmetic here is the renderer's own, so the gate and the pixels
+    # cannot drift apart.
+    try:
+        payload = moodview.build_payload(board, path, inline=False)
+        bx1, _, bx2, _ = moodview.bounds(payload)
+        art_w = max(1.0, bx2 - bx1)
+        stuck = [
+            r["id"]
+            for r in payload["refs"]
+            if r["kind"] == "text"
+            and moodview.text_fit(r["note"] or r["raw"], r["w"], r["h"], art_w, bool(r["by"]))[1]
+        ]
+    except Exception as exc:  # noqa: BLE001
+        report.add("text", False, f"{type(exc).__name__}: {exc}")
+    else:
+        report.add(
+            "text", not stuck, "" if not stuck else f"{len(stuck)} sentence(s) do not fit their card: {', '.join(stuck)}"
+        )
+
     report.add(
         "determinism",
         static == static_again,
