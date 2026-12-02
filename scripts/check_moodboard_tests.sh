@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # The moodboard test modules, and only those.
 #
-# `python3 -m unittest discover -s tests` also picks up the Mia plugin suites,
-# which talk to Ollama, the gateway and the gaming PC. Those failures say
-# nothing about the board, and their runtime buries the ones that do. This is
-# the set the quality page scores.
+# Named one module at a time, so a failure points at a file instead of at the
+# suite, and a module that stops being collected is visible here. This is the
+# set the quality page scores.
 #
 #   bash scripts/check_moodboard_tests.sh          # quiet
 #   bash scripts/check_moodboard_tests.sh -v       # per test

@@ -331,7 +331,8 @@ From that one artifact:
 
 ### 9.1 Hermes desktop plugin (researched, route chosen, not yet built)
 
-Verified against a current install:
+Verified against a current install — the file paths quoted below live in that
+install, not in this repo, so they do not resolve from a clone:
 
 - A desktop plugin is **one ESM file** default-exporting `HermesPlugin`, importing
   `@hermes/plugin-sdk`, no build step; disk mode
@@ -346,7 +347,7 @@ Verified against a current install:
   (`agent/prompt_builder.py:687–694`), with the app theme injected — so the same
   renderer gives an inline, live board inside a conversation, which is a stronger
   demo than a static screenshot.
-- Directive bodies are capped (`gateway/plugin_cards.py:34`, `ATTRS_MAX_CHARS =
+- Directive bodies are capped (`ATTRS_MAX_CHARS =
   2048  # Desktop's DIRECTIVE_BODY_MAX`), which is one more reason the board is
   **referenced by path, never inlined in a directive**.
 
