@@ -274,9 +274,10 @@ def cmd_run(args) -> int:
 
     # Asking for a review and getting none back is an error, not a pass — that is
     # what `--allow-unavailable` exists to override. The same holds for a plain
-    # run: the shipped stub@1 always answers, and counting it as "a lens produced
-    # a result" is how a machine with no working model lens used to exit 0 under a
-    # line that said "2 lens(es) could not run — that is not an approval."
+    # run: the shipped stub@1 always produces output, and counting it as "a lens
+    # produced a result" is how a machine with no working model lens used to exit
+    # 0 under a line that said "2 lens(es) could not run — that is not an
+    # approval."
     produced = [
         r for r in results if r.state in ("reported", "nothing") and not r.lens.startswith("stub@")
     ]
@@ -284,8 +285,8 @@ def cmd_run(args) -> int:
         return 5
     if not produced:
         # `--only stub` never reviews anything: the stub exists to prove the
-        # wiring, and it always answers "nothing to object to". A script reading
-        # the exit code must not take that for a pass.
+        # wiring, and what it reports is not a review of the board. A script
+        # reading the exit code must not take that for a pass.
         print(paint("no lens produced a result.", DIM))
         if not args.allow_unavailable:
             return 5

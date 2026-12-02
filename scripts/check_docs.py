@@ -563,26 +563,36 @@ def moodboard_docs(root: Path) -> list[Path]:
 def unpublished_docs(root: Path, planned: list[Path], publisher: Path | None = None) -> list[str]:
     """`docs/*.md` a reader will never see, and nothing in the file says so.
 
-    The scan set is the publisher's plan, so a doc that is *added* to `docs/` but
-    not to the manifest is not scanned and not published — invisible to this gate
-    and to the reader, with `0 failed` either way. A page may be private, but it
+    The scan set is the publisher's plan — or, in the published tree, the
+    `MANIFEST.sha256` that plan produced — so a doc that is *added* to `docs/`
+    but never published is invisible to this gate and to the reader, with
+    `0 failed` either way. A page may be private, but it
     has to say so on the page: `<!-- not published: why -->`.
     """
     publisher = publisher or Path(__file__).resolve().parent / "publish_moodboard.py"
-    if not publisher.is_file():
-        return []
-    spec = importlib.util.spec_from_file_location("_publish_for_cover", publisher)
-    if not (spec and spec.loader):
-        return []
-    module = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(module)
-    except Exception:  # a broken publisher must not break the doc gate
-        return []
-    if Path(module.SRC).resolve() != root.resolve():
-        return []
-    planned_paths = {doc.resolve() for doc in planned}
     marker = re.compile(r"<!--\s*not published:", re.IGNORECASE)
+    planned_paths: set[Path] = set()
+    if publisher.is_file():
+        spec = importlib.util.spec_from_file_location("_publish_for_cover", publisher)
+        if not (spec and spec.loader):
+            return []
+        module = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(module)
+        except Exception:  # a broken publisher must not break the doc gate
+            return []
+        if Path(module.SRC).resolve() == root.resolve():
+            planned_paths = {doc.resolve() for doc in planned}
+    if not planned_paths:
+        # A publisher beside the checker speaks only for the tree it publishes;
+        # anywhere else the plan that ran is the manifest it wrote.
+        manifest = root / "MANIFEST.sha256"
+        if not manifest.is_file():
+            return []
+        for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
+            fields = line.split(None, 1)
+            if len(fields) == 2:
+                planned_paths.add((root / fields[1].strip()).resolve())
     missing: list[str] = []
     for path in sorted((root / "docs").glob("*.md")):
         if path.resolve() in planned_paths:
@@ -607,6 +617,13 @@ def main(argv: list[str] | None = None) -> int:
 
     docs = moodboard_docs(root)
     if args.doc:
+        # A path is a path. Matching by basename alone let a page document
+        # `--doc moodboard/AGENTS.md` against a tree where that file does not
+        # exist, and pass because some other AGENTS.md did.
+        for selector in args.doc:
+            if "/" in selector and not (root / selector).is_file():
+                print(f"no such document: {selector} (nothing at that path under {root})")
+                return 2
         wanted = {Path(d).name for d in args.doc}
         docs = [d for d in docs if d.name in wanted]
         # A selector that matches nothing used to print `0 replayed … 0 failed`

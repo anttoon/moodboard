@@ -344,6 +344,15 @@ class DocChecker(unittest.TestCase):
             "only the page that does not say why should be reported",
         )
 
+    def test_a_doc_path_that_does_not_exist_is_an_error_not_a_basename_match(self) -> None:
+        # `--doc moodboard/AGENTS.md` used to pass against a tree with no such
+        # file, because the match was on the basename and some AGENTS.md existed.
+        # A documented path that resolves to nothing is a doc bug, not a pass.
+        self.write("```bash\ntrue\n```\n")
+        result = run(self.root, "--doc", "docs/AGENTS.md")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("no such document", result.stdout)
+
 
 class QualityRubric(unittest.TestCase):
     """The page that scores this repo is published, so a lost row is a lost score.
@@ -363,13 +372,55 @@ class QualityRubric(unittest.TestCase):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             self.assertGreaterEqual(len(cells), 4, f"a row is missing a cell: {line[:60]}")
             if cells[0] in {str(n) for n in range(1, 9)}:
-                self.assertRegex(cells[2], r"`(?:python3|tests\.)", f"row {cells[0]} names no command")
+                # A bare module id (`tests.test_moodfmt`) is not a command: pasted
+                # into a shell it is command-not-found. The cell has to open with
+                # an invocation someone can run.
+                self.assertRegex(
+                    cells[2],
+                    r"^`python3 ",
+                    f"row {cells[0]} does not open with a runnable python3 command",
+                )
                 self.assertEqual(cells[-1], "9.5", f"row {cells[0]} is not scored 9.5")
             else:
                 self.assertEqual(
                     cells[-1], "**open**",
                     f"row {cells[0]} is not a command, so it may only be open, not scored",
                 )
+
+
+
+class UnpublishedPages(unittest.TestCase):
+    """A page in `docs/` that no reader can see is a page nobody checks.
+
+    In the published tree there is no publisher to ask, so the manifest it wrote
+    is the plan; a `docs/*.md` missing from it must fail unless the page itself
+    says why it stays private.
+    """
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "spec.md").write_text("# spec\n", encoding="utf-8")
+        (self.root / "docs" / "litter.md").write_text("# litter\n", encoding="utf-8")
+        (self.root / "MANIFEST.sha256").write_text(
+            "0" * 64 + "  docs/spec.md\n", encoding="utf-8"
+        )
+        self.addCleanup(self._tmp.cleanup)
+
+    def missing(self) -> list[str]:
+        return load_checker().unpublished_docs(
+            self.root, [], publisher=Path("/nonexistent/publish_moodboard.py")
+        )
+
+    def test_a_page_the_manifest_never_claimed_is_a_failure(self) -> None:
+        self.assertEqual([Path(p).name for p in self.missing()], ["litter.md"])
+
+    def test_the_page_may_say_why_it_stays_private(self) -> None:
+        (self.root / "docs" / "litter.md").write_text(
+            "<!-- not published: a private note -->\n# litter\n", encoding="utf-8"
+        )
+        self.assertEqual(self.missing(), [])
 
 
 if __name__ == "__main__":
