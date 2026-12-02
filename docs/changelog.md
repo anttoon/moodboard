@@ -168,7 +168,7 @@ diffed like everything else.
 
 | Thing | Proof |
 | --- | --- |
-| The workflow that gates a board and the owners of the team directories are published files, not copies kept by hand | `tests/test_publish_mirror.py`, class `Plan`: `test_the_workflow_that_judges_a_board_is_published` — `.github/workflows/boards.yml` and `.github/CODEOWNERS` are both manifest pairs, source path equal to published path |
+| The workflow that gates a board and the owners of the team directories are published files, not copies kept by hand | `tests/test_publish_mirror.py`, class `Plan`: `test_the_workflow_that_judges_a_board_is_published` — `.github/workflows/boards.yml` and `.github/CODEOWNERS` are both manifest pairs, source path equal to published path. That test is not in this tree's published copy: it tests the publisher, and the publisher does not ship itself |
 | The mirror on disk is what the publisher wrote, including `.github` | `check_repo.py` in a clone of the mirror: `109 of them match MANIFEST.sha256` |
 
 ### not yet
