@@ -696,13 +696,14 @@ def moodboard_docs(root: Path) -> list[Path]:
 
 
 def unpublished_docs(root: Path, planned: list[Path], publisher: Path | None = None) -> list[str]:
-    """`docs/*.md` a reader will never see, and nothing in the file says so.
+    """A markdown page under `docs/`, at any depth, that a reader will never see.
 
     The scan set is the publisher's plan — or, in the published tree, the
-    `MANIFEST.sha256` that plan produced — so a doc that is *added* to `docs/`
-    but never published is invisible to this gate and to the reader, with
-    `0 failed` either way. A page may be private, but it
-    has to say so on the page: `<!-- not published: why -->`.
+    `MANIFEST.sha256` that plan produced — so a doc that is *added* anywhere
+    under `docs/` (a page one directory down, in `docs/review/`, included) but
+    never published is invisible to this gate and to the reader, with
+    `0 failed` either way. A page may be private, but it has to say so on the
+    page: `<!-- not published: why -->`.
     """
     publisher = publisher or Path(__file__).resolve().parent / "publish_moodboard.py"
     marker = re.compile(r"<!--\s*not published:", re.IGNORECASE)
@@ -729,7 +730,13 @@ def unpublished_docs(root: Path, planned: list[Path], publisher: Path | None = N
             if len(fields) == 2:
                 planned_paths.add((root / fields[1].strip()).resolve())
     missing: list[str] = []
-    for path in sorted((root / "docs").glob("*.md")):
+    # A flat `docs/*.md` glob left every page one directory down unscanned: a
+    # stray `docs/review/anything.md` was replayed as if planned and certified
+    # by both the full run and `--doc`. The promise is every page under `docs/`.
+    skip = {".git", "__pycache__", "node_modules", ".venv", "venv"}
+    for path in sorted((root / "docs").rglob("*.md")):
+        if not path.is_file() or skip.intersection(path.relative_to(root).parts):
+            continue
         if path.resolve() in planned_paths:
             continue
         head = path.read_text(encoding="utf-8", errors="replace")[:600]

@@ -437,6 +437,24 @@ class UnpublishedPages(unittest.TestCase):
     def test_a_page_the_manifest_never_claimed_is_a_failure(self) -> None:
         self.assertEqual([Path(p).name for p in self.missing()], ["litter.md"])
 
+    def test_a_page_one_directory_down_is_still_a_page(self) -> None:
+        # The scan was a flat `docs/*.md` glob, so a page the manifest never
+        # claimed sat one directory below the scan and the gate certified it.
+        (self.root / "docs" / "review").mkdir()
+        (self.root / "docs" / "review" / "deep.md").write_text("# deep\n", encoding="utf-8")
+        self.assertEqual(
+            sorted(Path(p).name for p in self.missing()), ["deep.md", "litter.md"]
+        )
+
+    def test_a_planned_page_one_directory_down_is_not_litter(self) -> None:
+        (self.root / "docs" / "review").mkdir()
+        (self.root / "docs" / "review" / "deep.md").write_text("# deep\n", encoding="utf-8")
+        (self.root / "MANIFEST.sha256").write_text(
+            "0" * 64 + "  docs/spec.md\n" + "0" * 64 + "  docs/review/deep.md\n",
+            encoding="utf-8",
+        )
+        self.assertEqual([Path(p).name for p in self.missing()], ["litter.md"])
+
     def test_the_page_may_say_why_it_stays_private(self) -> None:
         (self.root / "docs" / "litter.md").write_text(
             "<!-- not published: a private note -->\n# litter\n", encoding="utf-8"
