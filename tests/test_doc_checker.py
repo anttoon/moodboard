@@ -436,5 +436,62 @@ class UnpublishedPages(unittest.TestCase):
         self.assertEqual(self.missing(), [])
 
 
+class ProsePaths(unittest.TestCase):
+    """A path a page names in prose is a promise, and promises get checked.
+
+    The gate printed `0 broken link(s)` on a page that sent a reader to
+    `docs/review/hostile.md`, because only `[text](target)` was ever
+    resolved. A repository path in backticks is the same promise in a sentence.
+    The escape hatch exists so a citation of another project's file — or a path
+    the reader will create — can still be mentioned.
+    """
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / "docs").mkdir()
+        self.addCleanup(self._tmp.cleanup)
+
+    def page(self, prose: str) -> Path:
+        path = self.root / "docs" / "tutorial.md"
+        path.write_text(f"# Tutorial\n\n{prose}\n", encoding="utf-8")
+        return path
+
+    def flags(self, prose: str) -> list[str]:
+        return load_checker().check_links(self.root, [self.page(prose)])
+
+    def test_a_named_repo_path_that_does_not_exist_is_a_failure(self) -> None:
+        problems = self.flags("Then open `docs/never-written.md` and read it.")
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("missing named path target docs/never-written.md", problems[0])
+
+    def test_the_escape_hatch_names_why_it_is_not_here(self) -> None:
+        # Cited, not shipped: the marker says so where a reader can see it.
+        self.assertEqual(
+            self.flags("See `docs/never-written.md` — not in this tree: another project's."),
+            [],
+        )
+
+    def test_a_second_name_is_only_the_publisher_s_own_rename(self) -> None:
+        source = self.root / "scripts"
+        source.mkdir()
+        (self.root / "docs" / "x.md").write_text("# x\n", encoding="utf-8")
+        publisher = source / "publish_moodboard.py"
+        publisher.write_text(
+            'MANIFEST = [("docs/x.md", "docs/x.md")]\n', encoding="utf-8"
+        )
+        # In the source tree the page's own name is the source-side one.
+        self.assertEqual(self.flags("The page is `docs/x.md`."), [])
+        self.assertEqual(self.flags("The page is `docs/x.md`."), [])
+        # With no publisher there is no second name: a clone must open what it has.
+        publisher.unlink()
+        checker = load_checker()
+        self.assertEqual(checker.layout_aliases("docs/x.md", self.root), {"docs/x.md"})
+        self.assertEqual(
+            len(checker.check_links(self.root, [self.page("The page is `docs/x.md`.")])),
+            1,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,8 +4,10 @@ Companion to `moodboard-standard.md`. That file argues *what* the standard is.
 This one fixes *where its boundary is*, so the same board can serve a 75-year-old
 with a chat window and a studio that can be fired for the wrong hex.
 
-The worked comparison is published at `/preview/mood-profiles/`
-(`docs/moodboard-profiles/index.html`).
+The worked comparison is a static page, `moodboard-profiles/index.html`, kept
+beside this file in the repository that publishes the tree — it is not itself
+published. It renders the two profiles below; the profiles are the part that has
+to travel.
 
 ## 1. Three layers
 

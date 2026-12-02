@@ -19,15 +19,15 @@ project. They are left open below rather than scored by assertion.
 | # | Dimension | Decided by | Measured | Score |
 |---|---|---|---|---|
 | 1 | The format and its parser agree | `python3 -m unittest tests.test_moodfmt tests.test_cli_text_refs` (round-trip, canonical form, every rejection has a reason) | 47 tests across the two, OK; every shipped board is canonical, in both copies the tree ships; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
-| 2 | The gate is arithmetic, and its codes are stable | `python3 -m unittest tests.test_check_profile tests.test_moodreview tests.test_moodfmt` | `moodreview` 0 clean · 2 a board or profile that will not parse · 4 a board that breaks a valid profile's rules; `tools/check.py` adds 3 for a broken render promise — all four reached by a test, each with its own named assertion | 9.5 |
-| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 0 failed, 0 unaccounted commands: every command-shaped line in every fence is either replayed to its documented exit code or printed under *not run* with a reason — `console` fences, `cd x && …` forms and `echo $?` transcripts included. The command prints its own counts; this page does not restate them. It also refuses a page it would otherwise not read: every `docs/*.md` must be in the publisher's plan, or carry `<!-- not published: why -->` where the reader can see it; a fence that opens and never closes fails, because nothing inside it renders and nothing inside it can be replayed | 9.5 |
+| 2 | The gate is arithmetic, and its codes are stable | `python3 -m unittest tests.test_check_profile tests.test_moodreview tests.test_moodfmt` | `moodreview` 0 clean · 2 a board or profile that will not parse · 4 a board that breaks a valid profile's rules; `moodboard/tools/check.py` adds 3 for a broken render promise — all four reached by a test, each with its own named assertion | 9.5 |
+| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 0 failed, 0 unaccounted commands: every command-shaped line in every fence is either replayed to its documented exit code or printed under *not run* with a reason — `console` fences, `cd x && …` forms and `echo $?` transcripts included. The command prints its own counts; this page does not restate them. It also refuses a page it would otherwise not read: every `docs/*.md` must be in the publisher's plan, or carry `<!-- not published: why -->` where the reader can see it; a fence that opens and never closes fails, because nothing inside it renders and nothing inside it can be replayed. A repository path written in prose backticks is checked like a link — `docs/glossary.md` gets no exemption for sitting in a sentence instead of a `](…)`; a mention of something that lives outside this tree, or that the reader will create, carries `not in this tree: why` | 9.5 |
 | 4 | The first run works wherever it lands | `python3 -m unittest tests.test_demo`, then `python3 moodboard/moodlens.py demo` from a foreign directory | exit 0 from a foreign directory in the clone | 9.5 |
 | 5 | The tree is what the publisher wrote | `python3 scripts/check_repo.py` in the clone | every file the publisher wrote is claimed by `MANIFEST.sha256` and matches its hash, and every tracked file is either claimed or on the declared housekeeping/generated list (`.gitignore`, `LICENSE`, `MANIFEST.sha256`, `.github/`, and exactly the pages the demo writes: `docs/index.html` and `docs/review/*.html` — a markdown page left in `docs/review/` is not exempt): an edit after the publish, or a file nobody wrote, is a named failure. Litter, absolute home paths (macOS or Linux, with or without a trailing slash) and key-shaped strings (private keys, `sk-`, and the AWS, GitHub, Slack and Google key prefixes) fail the same command | 9.5 |
 | 6 | A lens never approves, and *unavailable* never looks like *pass* | `python3 moodboard/moodlens.py run examples/beige-saas.mood --only claude-design` (with no skills dir), `… --only stub`, `… --allow-unavailable`, and `… --profile examples/studio.moodprofile --only tells --strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--only stub` → 5: the stub prints its four objections, but a stub result is not a review and is never counted as a lens that produced one; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
 | 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | OK in the clone (~6–7 min; the editor e2e is most of it); `scripts/check_moodboard_tests.sh` runs the same modules from the source tree. The count moves with every test added, so the exit code is the claim and no count is quoted here | 9.5 |
 | 8 | A pointed agent can evaluate it | `python3 scripts/check_docs.py --doc AGENTS.md` | 4 replayed and 0 failed, the fifth reported *not run* because a page cannot replay itself: the codes `0, 0, 4, 5, 0` were measured twice, once with the lenses this machine happens to have and once under `env PATH=/usr/bin:/bin`, where every model lens prints `unavailable` and check 1 still exits 0 — nothing in the five depends on a login | 9.5 |
 | 9 | A human reads it and wants to keep going | — | not measured; needs a person who did not write it. `docs/quickstart.md` plus the demo is the 60-second path for that person | **open** |
-| 10 | It survived a real project | — | not measured; needs a board someone actually ships against, and `docs/board-review/hostile.md` is the nearest thing this repo has | **open** |
+| 10 | It survived a real project | — | not measured; needs a board someone actually ships against, and `docs/review/hostile.md` is the nearest thing this repo has | **open** |
 
 Rows 9 and 10 are the ones worth your time: everything else is a command, and a
 command can be wrong in a way a person never would be.
@@ -49,9 +49,9 @@ scoring argument:
   into the sandbox, `--file` is not treated as an input, and a two-line command
   can carry its documented exit code. Four tests in `tests/test_doc_checker.py`
   pin every one of those.
-- **A private test suite was in the mirror.** `tests/test_tools.py` was
-  byte-identical to a private Hermes plugin suite and sat in the published
-  directory while `--check` said the mirror was up to date, because the
+- **A private test suite was in the mirror.** A module byte-identical to a
+  private Hermes plugin suite sat in the published test directory while
+  `--check` said the mirror was up to date, because the
   publisher could only add files. It now reports unclaimed files, fails
   `--check` on them, and deletes only with `--prune`.
 - **A lens that could not run exited 0.** With `--only X` naming a lens that is
@@ -101,7 +101,8 @@ promise:
   `scripts/check_repo.py` — shipped in the clone — recomputes every hash and
   fails on any tracked file the manifest does not claim.
 - **Row 2's fourth code belonged to another tool.** `moodreview` emits 0/2/4;
-  code 3 is `tools/check.py` failing the render promise, and nothing asserted it.
+  code 3 is `moodboard/tools/check.py` failing the render promise, and nothing
+  asserted it.
   There is a test now, and the row names the tool each code belongs to.
 - **The starter board failed its own formatter.** `examples/empty.mood` shipped
   without a final newline, so `fmt --check` failed on the first file a reader
@@ -128,11 +129,13 @@ and false of the clone. Five held:
   answer. The publisher's exemption for "generated" files now names the pages the
   demo writes (`docs/index.html`, `docs/review/*.html`) instead of the directory,
   so a markdown page dropped there is a stray again. Pinned by
-  `tests/test_publish_mirror.py`.
+  `tests/test_publish_mirror.py` — not in this tree: it drives the publisher, and
+  a clone has no publisher to drive.
 - **`check_repo.py` restated that exemption, and the restatement drifted wider.**
   The clone's copy excused the whole `docs/review/` directory too. Both sides now
-  expose `is_generated()`, and a test holds them to the same answer on the same
-  paths — a rule stated twice is only safe if something compares the two.
+  expose `is_generated()`; `tests/test_publish_mirror.py` — not in this tree,
+  same reason — holds them to the same answer on the same paths, because a rule
+  stated twice is only safe if something compares the two.
 - **A `--doc` selector that matched nothing printed a perfect run.** Renaming one
   file made the checker report `0 replayed, 0 not run, 0 failed, exit 0` for a
   document it never opened. A selector that names no document is now a failure.
@@ -159,19 +162,47 @@ and false of the clone. Five held:
 - `moodfmt` had no way to take a ref back out, so the tutorial could not show
   the gate refusing *and* accepting. `moodfmt rm board.mood r5` removes the ref
   and everything that pointed at it, in one validated write.
-- The mirror had no `docs/`, no `README.md`, no `tools/check.py`, no `serve.py`
-  and no editor in its manifest: the documented front door led to files the
-  published repo did not contain.
+- The mirror had no `docs/`, no `README.md`, no `moodboard/tools/check.py`, no
+  `serve.py` and no editor in its manifest: the documented front door led to
+  files the published repo did not contain.
 - The publisher refused `moodview.py` because the file contains
   `-webkit-mask-image`, which matched a bare `sk-` secret scan. The scan now
   requires a key's shape, not two letters and a dash.
 - Two test modules ran the README's commands from inside `moodboard/`, so
-  `moodboard/moodfmt.py` resolved to `moodboard/moodboard/moodfmt.py`. They run
+  `moodboard/moodfmt.py` resolved under a doubled `moodboard/` prefix. They run
   from the repo root now, as the README is written for.
 - Pruning the mirror's `moodboard/README.md` turned its own suite red
   (`test_standalone_path` reads it), which is the useful kind of failure: the
   publisher is now a projection that both adds and subtracts, and the check that
   decides what may be subtracted is the suite.
+
+## What the fourth hostile review found, and what each finding changed
+
+The fourth pass ran every row from a fresh clone again and found two defects,
+both of them cases where a green line was true of a narrower thing than the
+page claimed:
+
+- **Row 2 named the checker at a path the clone does not have.** The cell
+  dropped the package prefix from the checker's path; pasted from the clone root
+  that path exits 2 — the code the row assigns to a board that will not parse.
+  The cell now names `moodboard/tools/check.py`, which the published tree has.
+- **The gate certified a clean link count on a page that sent the reader
+  nowhere.** Only markdown links and command tokens were resolved, so row 10's
+  cell could name the review folder by its source-tree spelling — a name the
+  publisher renames on the way out — and the one command whose job is to say the
+  docs are true said nothing. That folder joins the publisher's renames, and a
+  prose path under this tree's own folders is now checked like a link, and a
+  mention of something outside the tree, or a path the reader will create, has to
+  say `not in this tree: why`.
+  `ProsePaths` pins all three behaviours: a missing path fails, the marker
+  silences it, and a second name exists only where the publisher's own manifest
+  renames one.
+
+Fixing the second one exposed six wrong names in shipped prose
+(`docs/checklist.md`, `docs/spec.md`,
+`docs/standard.md`, `docs/quickstart.md` twice, `moodboard/README.md`
+twice) and one file that was named but never published — `examples/make_media.py`,
+the script that draws the demo plates, now travels beside the boards it draws.
 
 ## How to re-score it
 

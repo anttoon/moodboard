@@ -111,8 +111,8 @@ three candidates: a board can say which direction won, not what it beat.
 4. **No provenance on generated media.** If a plate is generated, the prompt and
    the refs it derived from must travel with the card, or it cannot be
    regenerated, audited or licensed.
-5. **No side-by-side.** cook ships `scripts/side-by-side.mjs`; we have publish
-   plus a chat transcript.
+5. **No side-by-side.** A sibling project ships a side-by-side comparison
+   script; here we have publish plus a chat transcript.
 6. **No build handoff.** `moodfmt.py brief` exists, but it cannot yet emit
    direction + targets + bar + rules as one contract.
 

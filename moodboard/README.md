@@ -8,7 +8,7 @@ different owners.
 | Artifact | Files | Use it for |
 |---|---|---|
 | **The board** | `examples/home-automation.mood`, `examples/media/` | what you commit, review and build against |
-| **Format + gate** | `moodfmt.py`, `tools/check.py` | pipelines, pre-commit, CI — no browser needed |
+| **Format + gate** | `moodfmt.py`, `moodboard/tools/check.py` | pipelines, pre-commit, CI — no browser needed |
 | **Profiles + review** | `moodprofile.py`, `moodreview.py` | the rules a board is judged by, and the review of a change |
 | **Read-only renderer** | `moodview.py` (default `interactive`) | handing a board to a person: pinch, wheel, pan |
 | **Scriptless renderer** | `moodview.py --mode static` | git previews, chat previews, print, VS Code (no gestures) |
@@ -48,7 +48,7 @@ checks it should run and the verdicts to compare.
 
 ## What the tooling contains, and how it is validated
 
-`tools/check.py` renders all three modes and then checks the promises the hosts
+`moodboard/tools/check.py` renders all three modes and then checks the promises the hosts
 rely on: determinism, no script or remote fetch in static mode, a stylesheet
 free of `<`, inlined images, one well-formed `mood-data` payload whose refs match
 the markup, a live mode that actually carries the gesture layer and

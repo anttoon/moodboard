@@ -35,17 +35,20 @@ Two checks, both mechanical:
            a failure, not a silent omission.
 
   links    every relative markdown link must resolve, and so must every path in
-           an executed fence that is not something the reader creates. Prose
-           code spans are deliberately not checked: docs cite other projects'
-           file names in prose, and a checker that cannot tell a citation from a
-           promise should stay quiet about both.
+           an executed fence that is not something the reader creates. A prose
+           code span that names a file under this tree's own folders counts too:
+           `docs/*.md`, `tools/*.py`, `examples/*.mood` and the like. A repo path
+           in backticks is a promise to the reader, and a promise that resolves
+           nowhere is the bug this checker exists to catch. A mention that names
+           something elsewhere — another project's file, a path the reader will
+           create — says so with `not in this tree: why` and is left alone.
 
   python3 scripts/check_docs.py                     # source tree
   python3 scripts/check_docs.py --root ~/…/moodboard  # the published mirror
 
 Exit 0 when every command the docs print is either replayed to its documented
-outcome or named under *not run*, and every link resolves. Exit 1 otherwise: a
-doc that lies is a bug with the same severity as code that fails.
+outcome or named under *not run*, and every link and named file resolves. Exit 1
+otherwise: a doc that lies is a bug with the same severity as code that fails.
 """
 
 from __future__ import annotations
@@ -93,6 +96,17 @@ SEEDS = {
 }
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 BASH_PATH_RE = re.compile(r"(?<![\w/.-])((?:docs|scripts|examples|moodboard)/[A-Za-z0-9._/-]+\.(?:moodprofile|mood|md|py|sh|html|json|svg))")
+# A path named in a sentence, not linked: "the checker is `moodboard/tools/check.py`".
+# Only backticks, because that is how this tree quotes a filename, and only a
+# file-like tail, because `docs/review/` in prose means the directory.
+PROSE_PATH_RE = re.compile(
+    r"`((?:docs|examples|moodboard|scripts|tests|tools)/[A-Za-z0-9._/-]+"
+    r"\.(?:moodprofile|mood|md|py|sh|html|json|svg|mjs|txt|ya?ml))`")
+NOT_IN_TREE = "not in this tree"
+# Pages the demo writes into the mirror that no copy in this tree publishes.
+# Prose may name them: whoever cloned the mirror has them. `docs/review/*.html`
+# belongs to the same class, but a `*` never reaches PROSE_PATH_RE.
+DEMO_PAGES = {"docs/index.html"}
 
 SKIP_TOKENS = {
     "open ": "needs a browser",
@@ -483,6 +497,59 @@ def sandbox(root: Path) -> tempfile.TemporaryDirectory[str]:
     return tmp
 
 
+_PUBLISHERS: dict[str, object] = {}
+
+
+def _publisher(root: Path):
+    """The publisher that lives beside the docs, if this tree has one.
+
+    The mirror has none — it has `MANIFEST.sha256` (hashes, not source names) —
+    so in the mirror there are no second names at all, which is right: a clone's
+    prose must open what the clone has.
+    """
+    key = str(root)
+    if key not in _PUBLISHERS:
+        path = root / "scripts" / "publish_moodboard.py"
+        module = None
+        if path.exists():
+            spec = importlib.util.spec_from_file_location("check_docs_publisher", path)
+            if spec and spec.loader:
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+        _PUBLISHERS[key] = module
+    return _PUBLISHERS[key]
+
+
+def layout_aliases(clean: str, root: Path) -> set[str]:
+    """Every name the publisher gives this path, read from its own manifest.
+
+    Derived, never restated: the pairs are the publisher's `MANIFEST` entries
+    whose source and target differ, so this table cannot drift from the thing it
+    describes. A path with no such entry has exactly one name.
+    """
+    out = {clean}
+    publisher = _publisher(root)
+    if publisher is None:
+        return out
+    for source, target in getattr(publisher, "MANIFEST", ()):
+        if source == target:
+            continue
+        if clean == target:
+            out.add(source)
+        elif clean == source:
+            out.add(target)
+    return out
+
+
+def prose_lines(text: str) -> list[tuple[int, str]]:
+    """Lines outside every fence: the prose a reader sees rendered."""
+    fenced: set[int] = set()
+    for start, _lang, block in fences(text):
+        fenced.update(range(start - 1, start + len(block) + 1))
+    return [(number, line) for number, line in enumerate(text.splitlines(), 1)
+            if number not in fenced]
+
+
 def check_links(root: Path, docs: list[Path]) -> list[str]:
     problems: list[str] = []
     for doc in docs:
@@ -499,13 +566,29 @@ def check_links(root: Path, docs: list[Path]) -> list[str]:
                     continue
                 for path in BASH_PATH_RE.findall(line):
                     targets.append(("command", path))
+        # A page can name a file without linking it. This run certified "every
+        # link resolves" while `docs/quality.md` sent a reader to a directory
+        # that does not exist, because only `[text](target)` was ever looked at.
+        for _number, line in prose_lines(text):
+            if NOT_IN_TREE in line:
+                continue
+            for path in PROSE_PATH_RE.findall(line):
+                targets.append(("named path", path))
         for kind, raw in targets:
             clean = raw.split("#")[0].strip()
             if not clean or clean.startswith("$") or "*" in clean or "<" in clean:
                 continue
-            candidates = [root / clean, root / "moodboard" / clean]
-            if not any(c.exists() for c in candidates):
-                problems.append(f"{doc.relative_to(root)}: missing {kind} target {clean}")
+            if clean in DEMO_PAGES:
+                continue
+            # The path must exist here, or under a name the publisher itself
+            # gives it. Both trees get this check, but only the source has a
+            # publisher to read the pairs from; a clone of the published tree
+            # must therefore open every path its own prose names.
+            if not any((root / c).exists() for c in layout_aliases(clean, root)):
+                problems.append(
+                    f"{doc.relative_to(root)}: missing {kind} target {clean} — "
+                    f"nothing at that path here; name one that exists, or mark "
+                    f"the mention 'not in this tree: why'")
     return problems
 
 
@@ -865,7 +948,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {item}")
         print(f"{len(link_problems)} broken link(s).")
         return 1
-    print("Every command the docs print was replayed or named as not run, and every link resolves.")
+    print("Every command the docs print was replayed or named as not run, and every link and named file resolves.")
     return 0
 
 
