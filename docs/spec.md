@@ -530,6 +530,9 @@ exists because the failure is silent otherwise:
 | `inline` | an image is not a `data:` URI | the file must travel alone |
 | `payload` | not exactly one well-formed `mood-data` block, or refs missing from markup | the editor and any agent read that block |
 | `modes` | interactive lacks its camera, or edit lacks its toolbar | a mode that silently degrades is worse than a missing one |
+| `a11y` | a toolbar button has no accessible name, or the edit build lacks `prefers-reduced-motion`, `:focus-visible`, the dialog's `inert` + focus trap, or its `aria-live` region | the editor is where people type; a control a screen reader cannot name, or a dialog that does not take focus, is a room with no door |
+| `neutral` | the delivered `<style>` contains a colour literal that is not a neutral grey | chrome that carries colour competes with the work it frames |
+| `neutral-editor` | the edit build has no `EDIT_CSS`, or the palette inside it is tinted | the editor's stylesheet is injected at runtime, so the static scan cannot see it — and it is the place where people spend their time |
 | `annot-words` | an annotation has no words | an annotation without words is invisible to the model |
 | `media` | a referenced image file is missing (fatal by default; `--lenient` downgrades it to a warning) | a broken board still opens, but must not ship |
 | `media-readable` | a referenced `img` is not an image — an HTML error page, or bytes with no image signature (fatal by default; `--lenient` downgrades it to a warning) | a failed download saves the server's refusal under the name you asked for, and a board that cites a photo it does not carry misleads whoever reads it next |
@@ -538,6 +541,10 @@ exists because the failure is silent otherwise:
 failing, never from saying: the sentence still appears, marked `ok` instead of
 `FAIL`. `--strict` is accepted for compatibility and changes nothing — a missing
 file already fails.
+
+Exit **4** is a profile's verdict, not the board's: a `.moodprofile` is a second
+format with its own grammar, its metric vocabulary and its engine, specified in
+`docs/profiles.md` — the gate only reports what that engine decides.
 
 A pipeline adopts this by asserting exit 0 and nothing else. It needs no
 browser, no node, no network.

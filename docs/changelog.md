@@ -63,6 +63,38 @@ sizing text in screen pixels; the gate had no opinion about text at all.
   job that waits that long for a board check will be routed around; the gate
   itself is 2.6 seconds across 120 boards.
 
+## v1.3 — the table is the contract
+
+A fourth trial asked a purely documentational question: given only `README.md`
+and `docs/`, can a model author a board cold? It passed the gate on its first
+attempt, zero lines changed, and every deliberate parse probe came back with a
+message it could act on. Then it reported what the gate measures — and could
+name only the thirteen checks §15.1 lists, while `check.py --json` reports
+sixteen. `a11y`, `neutral` and `neutral-editor` were being enforced, and could
+fail a board with exit 3, without a line anywhere telling the reader what they
+measured. Prose rot is invisible to every other test in this repository, so the
+table gets a test.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| Every check the gate runs is named in §15.1, and every row names a check it runs — both directions | `tests/test_moodboard_tooling.py`, class `SpecGateParity` |
+| `a11y`, `neutral`, `neutral-editor` are documented with what each measures and why it is separate | same class; `python3 moodboard/tools/check.py examples/studio/boards/doser.mood --json` |
+| Exit 4 is described as a profile's verdict, and points at the format that decides it | `grep -n 'profiles.md' docs/spec.md moodboard/README.md` |
+
+### not yet
+
+- The parity test compares names, not meaning. A row can say the wrong thing
+  about the right check and the suite stays green; only a reader catches that.
+- A doc-only author still cannot write a `.moodprofile` from the spec alone — the
+  grammar lives in `docs/profiles.md`, reached by one cross-reference.
+  Two documents for one format is the actual cost; the pointer only makes it
+  findable.
+- The gate's check list is now a contract for this repository, not for a
+  downstream team's fork: if they add a check, their spec table is theirs to
+  keep honest.
+
 ## v1 — board review and acceptance
 
 The release that makes the loop real: a board is reviewed like code, a rule file

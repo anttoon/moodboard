@@ -26,6 +26,7 @@ python3 moodboard/tools/check.py examples/home-automation.mood
 python3 moodboard/tools/check.py examples/home-automation.mood --json --strict
 
 # 2b. the same verdict against rules you wrote down, with the finding quoted
+#     the rule file is a second format: docs/profiles.md has its grammar
 python3 moodboard/moodreview.py check examples/home-automation.mood --profile examples/studio.moodprofile
 
 # 3a. the view you hand to someone: pinch and wheel zoom, two-finger pan

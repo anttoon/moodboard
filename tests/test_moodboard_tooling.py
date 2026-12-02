@@ -787,5 +787,37 @@ class TheGateNamesEverythingItSaw(unittest.TestCase):
         self.assertIn("1 of them match MANIFEST.sha256", run.stdout)
 
 
+class SpecGateParity(Fixture):
+    """The spec's check table has to name every check the gate runs.
+
+    A use-trial given only the docs found the table listing thirteen of the
+    sixteen checks: `a11y`, `neutral` and `neutral-editor` were enforced, and
+    could fail a board with exit 3, while nothing told the reader what they
+    measured — so a red pipeline pointed at a check with no documented meaning.
+    A table presented as the contract is only trustworthy if a command compares
+    it with the gate; prose rot is invisible to every other test here.
+    """
+
+    def _documented(self) -> set[str]:
+        docs = ROOT / "docs"
+        for name in ("moodboard-spec.md", "spec.md"):
+            spec = docs / name
+            if spec.exists():
+                break
+        else:  # pragma: no cover - the spec is the artefact under test
+            self.fail("no spec under docs/")
+        text = spec.read_text(encoding="utf-8")
+        start = text.index("### 15.1")
+        end = text.index("### 15.2", start)
+        return set(re.findall(r"^\|\s*`([a-z0-9-]+)`\s*\|", text[start:end], re.M))
+
+    def test_every_gate_check_is_in_the_spec_table(self) -> None:
+        report = checkmod.check(self.board)
+        ran = {str(c["check"]) for c in report.checks}
+        documented = self._documented()
+        self.assertEqual(documented - ran, set(), "the spec documents a check the gate never runs")
+        self.assertEqual(ran - documented, set(), "the gate runs a check the spec never names")
+
+
 if __name__ == "__main__":
     unittest.main()
