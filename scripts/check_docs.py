@@ -825,7 +825,7 @@ def main(argv: list[str] | None = None) -> int:
             failed += 1
             failures.append(
                 f"{name}  is in docs/ but not in the publisher's plan, and the page does not say so\n"
-                f"    add it to publish_moodboard.MANIFEST, or mark it `<!-- not published: why -->`"
+                f"    add it to the publisher's plan, or mark it `<!-- not published: why -->`"
             )
             print(f"  FAIL  {name}  not published; the page does not say why")
 
