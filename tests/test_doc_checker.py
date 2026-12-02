@@ -478,17 +478,17 @@ class ProsePaths(unittest.TestCase):
         (self.root / "docs" / "x.md").write_text("# x\n", encoding="utf-8")
         publisher = source / "publish_moodboard.py"
         publisher.write_text(
-            'MANIFEST = [("docs/x.md", "docs/x.md")]\n', encoding="utf-8"
+            'MANIFEST = [("docs/moodboard-x.md", "docs/x.md")]\n', encoding="utf-8"
         )
         # In the source tree the page's own name is the source-side one.
-        self.assertEqual(self.flags("The page is `docs/x.md`."), [])
+        self.assertEqual(self.flags("The page is `docs/moodboard-x.md`."), [])
         self.assertEqual(self.flags("The page is `docs/x.md`."), [])
         # With no publisher there is no second name: a clone must open what it has.
         publisher.unlink()
         checker = load_checker()
         self.assertEqual(checker.layout_aliases("docs/x.md", self.root), {"docs/x.md"})
         self.assertEqual(
-            len(checker.check_links(self.root, [self.page("The page is `docs/x.md`.")])),
+            len(checker.check_links(self.root, [self.page("The page is `docs/moodboard-x.md`.")])),
             1,
         )
 
