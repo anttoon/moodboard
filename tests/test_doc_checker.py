@@ -507,6 +507,27 @@ class ProsePaths(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("missing named path target docs/never-written.md", problems[0])
 
+    def test_a_broken_link_is_counted_in_the_summary_it_fails(self) -> None:
+        """`0 failed` above an exit code of 1 was the summary contradicting itself.
+
+        A link-only failure exited 1 while the count line still read `0 failed`,
+        so the one number a reader greps for said the run was clean. The quality
+        page claims a broken link is a failure; the total has to agree with the
+        exit code, or the summary is the thing that lies.
+        """
+        (self.root / "moodboard").mkdir()
+        self.page("Then read `docs/never-written.md`.")
+        result = subprocess.run(
+            [sys.executable, str(CHECK), "--root", str(self.root)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("missing named path target docs/never-written.md", result.stdout)
+        self.assertIn("1 failed", result.stdout)
+        self.assertNotIn("0 failed", result.stdout)
+
     def test_the_escape_hatch_names_why_it_is_not_here(self) -> None:
         # Cited, not shipped: the marker says so where a reader can see it.
         self.assertEqual(

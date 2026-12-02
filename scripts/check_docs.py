@@ -982,19 +982,24 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"  FAIL  {name}  not published; the page does not say why")
 
-    print()
-    print(f"{ran} replayed, {skipped} not run, {failed} failed, in {len(docs)} doc(s)")
-    for item in skips:
-        print(f"  not run  {item}")
-
     link_problems: list[str] = []
     if not args.no_links:
         link_problems = check_links(root, docs)
         for problem in link_problems:
             print(f"  LINK  {problem}")
 
-    if failed or link_problems:
-        print("\nA documented command that does not behave as documented is a doc bug.")
+    # A broken link is a failure in the same total. Printing `0 failed` above a
+    # run that exits 1 for its links made the summary disagree with its own exit
+    # code, and a summary that undercounts is the thing this page exists to stop.
+    failed += len(link_problems)
+
+    print()
+    print(f"{ran} replayed, {skipped} not run, {failed} failed, in {len(docs)} doc(s)")
+    for item in skips:
+        print(f"  not run  {item}")
+
+    if failed:
+        print("\nA documented command that does not behave as documented, or a link that does not resolve, is a doc bug.")
         for item in failures:
             print(f"  - {item}")
         print(f"{len(link_problems)} broken link(s).")
