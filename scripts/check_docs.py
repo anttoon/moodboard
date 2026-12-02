@@ -625,6 +625,12 @@ def main(argv: list[str] | None = None) -> int:
     # mentions and a model-backed lens cannot pass by finding one.
     keep = {"PATH", "LANG", "LC_ALL", "TERM", "SYSTEMROOT"}
     base_env = {k: os.environ[k] for k in keep if k in os.environ}
+    # A page may print `python3 scripts/check_docs.py` as its last check, and
+    # that command replays the same page: the whole run then re-enters itself
+    # until the timeout kills it silently. The depth says "this is a child of a
+    # replay", and a child does not start another one.
+    depth = int(os.environ.get("MOODBOARD_DOC_CHECK_DEPTH", "0"))
+    base_env["MOODBOARD_DOC_CHECK_DEPTH"] = str(depth + 1)
 
     ran = skipped = failed = 0
     failures: list[str] = []
@@ -671,6 +677,13 @@ def main(argv: list[str] | None = None) -> int:
                 for offset, cmd, end, label in cmds:
                     where = f"{doc.relative_to(root)}:{start + offset - 1}"
                     reason = label or skip_reason(cmd)
+                    # A page whose last check is `scripts/check_docs.py` would
+                    # replay every page from inside that replay: the run never
+                    # ends and prints nothing, which reads as a hang. A page
+                    # cannot replay itself; `--doc other.md` is bounded and runs.
+                    if reason is None and "check_docs.py" in cmd.splitlines()[0]:
+                        if "--doc" not in cmd.splitlines()[0] or depth >= 2:
+                            reason = "the checker cannot replay itself"
                     if (reason is None and not transcript
                             and not looks_like_command(cmd.splitlines()[0], strict=False)):
                         word = first_word(cmd.splitlines()[0])

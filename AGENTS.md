@@ -40,6 +40,19 @@ so this line carries no count to go stale) and
 `examples/studio/replay.sh --keep`, which builds a throwaway git repo and shows
 the gate refusing a change, then accepting it.
 
+The same five, in one block, so a checker replays them instead of trusting
+this table — `python3 scripts/check_docs.py --doc AGENTS.md` runs each line and
+holds it to the code on the right, and says so if one drifts. The fifth is the
+checker itself, so it is reported *not run*: a page cannot replay itself:
+
+```bash
+python3 moodboard/moodlens.py demo  # exit 0
+python3 moodboard/moodreview.py check examples/home-automation.mood --profile examples/studio.moodprofile  # exit 0
+python3 moodboard/moodlens.py run examples/beige-saas.mood --profile examples/studio.moodprofile --only tells  # exit 4
+python3 moodboard/moodlens.py run examples/beige-saas.mood --only claude-design  # exit 5
+python3 scripts/check_docs.py  # exit 0
+```
+
 ### How to report back
 
 Quote the exit code and one line of output per check, and say which ones you

@@ -16,6 +16,8 @@ inside a fence fails the check even when its neighbours pass.
 
 from __future__ import annotations
 
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,6 +59,26 @@ class DocChecker(unittest.TestCase):
 
     def write(self, text: str) -> None:
         (self.root / "docs" / "tutorial.md").write_text(text, encoding="utf-8")
+
+    def test_a_page_may_print_the_checker_without_replaying_itself_for_ever(self) -> None:
+        # A page whose last check is `scripts/check_docs.py` re-enters the run.
+        # Before the depth guard that spun until the timeout and printed
+        # nothing at all, which reads like a hang rather than a skip.
+        (self.root / "scripts").mkdir()
+        shutil.copy2(CHECK, self.root / "scripts" / "check_docs.py")
+        self.write(
+            "```bash\n"
+            # `--no-links` only because this synthetic tree has no docs/README
+            # to resolve against; the point under test is the re-entry guard.
+            "python3 scripts/check_docs.py --no-links\n"
+            "```\n"
+        )
+        result = run(self.root, "--doc", "tutorial.md")
+        self.assertEqual(
+            result.returncode, 0,
+            f"a self-replay should be skipped, not run; stdout={result.stdout!r}",
+        )
+        self.assertIn("0 failed", result.stdout, result.stdout)
 
     def test_file_created_by_the_doc_may_be_used_later(self) -> None:
         self.write(
@@ -321,6 +343,33 @@ class DocChecker(unittest.TestCase):
             ["docs/private.md"],
             "only the page that does not say why should be reported",
         )
+
+
+class QualityRubric(unittest.TestCase):
+    """The page that scores this repo is published, so a lost row is a lost score.
+
+    Eight areas, each decided by a command, each held at 9.5. If a row is
+    dropped, the page still reads as a full pass; if a row is scored on prose,
+    the command it names is decoration. Both are failures here.
+    """
+
+    def test_eight_rows_and_every_row_names_a_command(self) -> None:
+        # one string, not path parts: the publisher rewrites this to docs/quality.md
+        text = (ROOT / "docs/quality.md").read_text(encoding="utf-8")
+        rows = [line for line in text.splitlines() if re.match(r"^\|\s*\d+\s*\|", line)]
+        numbers = [line.strip("| ").split("|")[0].strip() for line in rows]
+        self.assertEqual(numbers, [str(n) for n in range(1, 11)], "the rubric lost or reordered a row")
+        for line in rows:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            self.assertGreaterEqual(len(cells), 4, f"a row is missing a cell: {line[:60]}")
+            if cells[0] in {str(n) for n in range(1, 9)}:
+                self.assertRegex(cells[2], r"`(?:python3|tests\.)", f"row {cells[0]} names no command")
+                self.assertEqual(cells[-1], "9.5", f"row {cells[0]} is not scored 9.5")
+            else:
+                self.assertEqual(
+                    cells[-1], "**open**",
+                    f"row {cells[0]} is not a command, so it may only be open, not scored",
+                )
 
 
 if __name__ == "__main__":
