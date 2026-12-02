@@ -233,6 +233,19 @@ class DocChecker(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("1 failed", result.stdout)
 
+    def test_an_unterminated_fence_is_a_failure_not_a_silent_gap(self) -> None:
+        # A fence that opens and never closes renders nothing on GitHub, and the
+        # checker used to drop its commands without replaying or listing them.
+        self.write(
+            "# Tutorial\n\n"
+            "```bash\n"
+            "python3 -c 'import sys; sys.exit(7)'\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("never closed", result.stdout)
+        self.assertIn("tutorial.md:3", result.stdout)
+
     def test_a_failure_names_the_line_the_reader_would_open(self) -> None:
         self.write(
             "# Tutorial\n"

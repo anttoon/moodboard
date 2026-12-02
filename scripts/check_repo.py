@@ -60,9 +60,20 @@ LITTER_PARTS = {"__pycache__", "node_modules", ".DS_Store", ".ipynb_checkpoints"
 LITTER_SUFFIXES = {".pyc", ".pyo", ".orig", ".rej", ".swp"}
 ALLOWED_EMPTY = {"__init__.py", ".gitkeep", ".nojekyll", "py.typed"}
 
-HOME_PATH_RE = re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+/")
+HOME_PATH_RE = re.compile(
+    r"(?<![\w.])/(?:Users|home)/[A-Za-z0-9._-]+(?![A-Za-z0-9._-])"
+)
 PRIVATE_KEY_RE = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----")
 SK_KEY_RE = re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")
+# The shapes other vendors' keys take. `sk-` alone left an AWS access key id or
+# a GitHub token in a page that this command called clean.
+KEY_SHAPES_RE = re.compile(
+    r"\b(?:AKIA[0-9A-Z]{16}"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|AIza[0-9A-Za-z_-]{30,})\b"
+)
 ASSIGNED_SECRET_RE = re.compile(
     r"(?i)\b(?:api[_-]?key|secret|token|password)\s*[=:]\s*['\"]?[A-Za-z0-9/+_-]{24,}"
 )
@@ -115,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
             findings.append(f"{name}: looks like a private key")
         if SK_KEY_RE.search(text):
             findings.append(f"{name}: looks like an sk- API key")
+        if KEY_SHAPES_RE.search(text):
+            findings.append(f"{name}: looks like an API key")
         if ASSIGNED_SECRET_RE.search(text):
             findings.append(f"{name}: looks like an assigned secret")
 

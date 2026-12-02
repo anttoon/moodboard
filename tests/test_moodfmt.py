@@ -63,16 +63,24 @@ class ExampleBoardTests(unittest.TestCase):
         `examples/empty.mood` shipped without its final newline, so the starter
         board — the first file a reader opens — failed the repository's own
         formatter and was silently rewritten by the first `fmt`.
+
+        The published tree ships the boards twice: `examples/` is what the docs
+        quote, `moodboard/examples/` is what the tools default to. Globbing only
+        the second copy left the first unchecked, so a non-canonical board a
+        reader opens passed this test and failed `fmt --check` by hand.
         """
-        examples = sorted((ROOT / "moodboard" / "examples").glob("*.mood"))
+        roots = (ROOT / "moodboard" / "examples", ROOT / "examples")
+        examples = sorted(
+            {path.resolve() for base in roots if base.is_dir() for path in base.glob("*.mood")}
+        )
         self.assertGreaterEqual(len(examples), 3)
         for path in examples:
             text = path.read_text(encoding="utf-8")
             board = moodfmt.parse(text, source=str(path))
             self.assertEqual(
-                moodfmt.serialize(board), text, f"{path.name} is not canonical"
+                moodfmt.serialize(board), text, f"{path} is not canonical"
             )
-            self.assertTrue(text.endswith("\n"), f"{path.name} has no trailing newline")
+            self.assertTrue(text.endswith("\n"), f"{path} has no trailing newline")
 
     def test_round_trip_is_stable(self) -> None:
         twice = moodfmt.parse(moodfmt.serialize(self.board))

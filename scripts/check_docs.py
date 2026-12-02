@@ -105,8 +105,10 @@ SKIP_TOKENS = {
 }
 
 
-def fences(text: str) -> list[tuple[int, str, list[str]]]:
-    """(start line, language, lines) for each fenced block.
+def scan_fences(
+    text: str,
+) -> tuple[list[tuple[int, str, list[str]]], int | None]:
+    """Fenced blocks, plus the line of a fence that is opened and never closed.
 
     GitHub's rules, because a reader copies what GitHub renders: a fence may be
     indented up to three spaces (which is how fences inside list items are
@@ -114,6 +116,10 @@ def fences(text: str) -> list[tuple[int, str, list[str]]]:
     shorter fence can sit inside it. A checker that only sees column-zero triple
     backticks does not see those blocks at all, and a command inside them is
     never replayed, never listed, and never counted.
+
+    An unterminated fence is the same gap one step further: nothing after it is
+    rendered, and every command inside it is invisible to this checker. It is
+    returned rather than dropped, so the caller can fail on it.
     """
     out: list[tuple[int, str, list[str]]] = []
     char = ""
@@ -121,12 +127,14 @@ def fences(text: str) -> list[tuple[int, str, list[str]]]:
     lang = ""
     block: list[str] | None = None
     start = 0
+    opened = 0
     for number, line in enumerate(text.splitlines(), 1):
         match = FENCE_OPEN_RE.match(line)
         if block is None:
             if match:
                 char, width = match.group(2)[0], len(match.group(2))
                 lang, block, start = match.group(3) or "", [], number + 1
+                opened = number
             continue
         if (match and match.group(2)[0] == char and len(match.group(2)) >= width
                 and not match.group(3)):
@@ -134,7 +142,12 @@ def fences(text: str) -> list[tuple[int, str, list[str]]]:
             block = None
             continue
         block.append(line)
-    return out
+    return out, (opened if block is not None else None)
+
+
+def fences(text: str) -> list[tuple[int, str, list[str]]]:
+    """(start line, language, lines) for each closed fenced block."""
+    return scan_fences(text)[0]
 
 
 def is_transcript(lang: str, block: list[str]) -> bool:
@@ -655,7 +668,13 @@ def main(argv: list[str] | None = None) -> int:
 
     for doc in docs:
         text = doc.read_text(encoding="utf-8", errors="replace")
-        blocks = fences(text)
+        blocks, unclosed = scan_fences(text)
+        if unclosed is not None:
+            line = (f"{doc.relative_to(root)}:{unclosed}  fence opened here is never "
+                    "closed — nothing after it renders, and its commands were never replayed")
+            failed += 1
+            failures.append(line)
+            print(f"  FAIL  {line}")
         created: set[str] = set()
         for _, lang, block in blocks:
             if lang in EXEC_LANGS:
