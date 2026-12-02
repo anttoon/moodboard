@@ -204,6 +204,28 @@ Fixing the second one exposed six wrong names in shipped prose
 twice) and one file that was named but never published — `examples/make_media.py`,
 the script that draws the demo plates, now travels beside the boards it draws.
 
+## What the fifth hostile review found: nothing
+
+An independent critic cloned the published mirror at
+`e86b46a3a36ca77158ae10220414ec9dcfa12b54` and ran each row's command verbatim,
+then attacked every row whose claim an attack could falsify: a blank line
+appended to `examples/studio/boards/invitation.mood` (row 1); `return 3` flipped
+to `return 0` in `moodboard/tools/check.py` (row 2); an unclosed fence, a planted
+unplanned page, a renamed file that only a prose backtick names, and a `console`
+fence claiming exit 7 (row 3); a home path appended to a tracked `.mjs` and the
+same tree carrying an unsigned edit to `docs/glossary.md` at the same time (row
+5); `--strict-lenses` on a board the lens finds nothing in (row 6); a planted
+failing test module (row 7); `exit 4` rewritten to `exit 0` in `AGENTS.md`, run
+twice, the second time with `PATH` stripped to `/usr/bin:/bin` (row 8). Every
+attack was caught, the summary number agreed with the exit code each time, the
+suite ran `Ran 348 tests in 366.445s / OK`, and `git status --porcelain` was
+empty afterwards. All eight rows scored 9.5.
+
+A pass that finds nothing is only evidence if it names the commit and the date,
+so it does: `e86b46a3a36ca77158ae10220414ec9dcfa12b54`, 2026-12-02. What it does
+not settle is rows 9 and 10 — no critic can stand in for a person who did not
+write this, and no rubric can stand in for a board somebody shipped.
+
 ## How to re-score it
 
 From a fresh clone, in this order:
