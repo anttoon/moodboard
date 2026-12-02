@@ -19,19 +19,32 @@ What it refuses, and why each one is a real failure rather than tidiness:
     requires a key's *shape*; a bare ``sk-`` inside CSS (``-webkit-mask-image``)
     is not a finding, and the pattern is here so that mistake is not repeated;
   * an empty file that is not a deliberate placeholder (``__init__.py``,
-    ``.gitkeep``) — usually a half-finished publish.
+    ``.gitkeep``) — usually a half-finished publish;
+  * a tracked file that is not in ``MANIFEST.sha256``, or whose hash differs from
+    it — the mirror is a projection of the source repository, and this is the one
+    check that can prove it from the clone alone. A hand-edit after the publish,
+    or a file the publisher never wrote, shows up here as a named line.
 
 Exit code is the only claim: 0 means the tree passed, 1 means it did not, and
 every finding prints its path and the rule it broke.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MANIFEST_FILE = "MANIFEST.sha256"
+
+# Files the publisher does not write and the reader should still get: the repo's
+# own housekeeping, and the pages the demo generates into the mirror. Everything
+# else must be claimed by the manifest, or it is a file nobody can account for.
+AMBIENT = {".gitignore", "LICENSE", MANIFEST_FILE}
+GENERATED = {"docs/index.html"}
+GENERATED_PREFIXES = ("docs/review/", ".github/")
 
 LITTER_PARTS = {"__pycache__", "node_modules", ".DS_Store", ".ipynb_checkpoints"}
 LITTER_SUFFIXES = {".pyc", ".pyo", ".orig", ".rej", ".swp"}
@@ -100,7 +113,40 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  FAIL  {line}")
         print(f"\n{len(findings)} finding(s) in {len(files)} tracked file(s).", file=sys.stderr)
         return 1
+
+    manifest_path = ROOT / MANIFEST_FILE
+    if manifest_path.is_file():
+        claimed: dict[str, str] = {}
+        for line in manifest_path.read_text().splitlines():
+            if not line.strip():
+                continue
+            digest, _, name = line.partition("  ")
+            claimed[name.strip()] = digest.strip()
+        for name, digest in sorted(claimed.items()):
+            path = ROOT / name
+            if not path.is_file():
+                findings.append(f"{name}: in {MANIFEST_FILE} but missing from the tree")
+                continue
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != digest:
+                findings.append(f"{name}: hash differs from {MANIFEST_FILE} (edited after publish)")
+        for name in files:
+            if name in claimed or name in AMBIENT:
+                continue
+            if name.startswith(GENERATED_PREFIXES) or name in GENERATED:
+                continue
+            findings.append(f"{name}: tracked but not claimed by {MANIFEST_FILE}")
+        if findings:
+            for line in findings:
+                print(f"  FAIL  {line}")
+            print(f"\n{len(findings)} finding(s) against {MANIFEST_FILE}.", file=sys.stderr)
+            return 1
+        print(f"{len(files)} tracked files, nothing that must not be published.")
+        print(f"{len(claimed)} of them match {MANIFEST_FILE}: this tree is what the publisher wrote.")
+        return 0
+
     print(f"{len(files)} tracked files, nothing that must not be published.")
+    print(f"(no {MANIFEST_FILE} in this tree — the projection cannot be checked here.)")
     return 0
 
 

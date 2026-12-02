@@ -57,6 +57,23 @@ class ExampleBoardTests(unittest.TestCase):
     def test_example_is_canonical(self) -> None:
         self.assertEqual(moodfmt.serialize(self.board), self.text)
 
+    def test_every_shipped_board_is_canonical(self) -> None:
+        """`fmt --check` over `examples/` must pass for every board in the tree.
+
+        `examples/empty.mood` shipped without its final newline, so the starter
+        board — the first file a reader opens — failed the repository's own
+        formatter and was silently rewritten by the first `fmt`.
+        """
+        examples = sorted((ROOT / "moodboard" / "examples").glob("*.mood"))
+        self.assertGreaterEqual(len(examples), 3)
+        for path in examples:
+            text = path.read_text(encoding="utf-8")
+            board = moodfmt.parse(text, source=str(path))
+            self.assertEqual(
+                moodfmt.serialize(board), text, f"{path.name} is not canonical"
+            )
+            self.assertTrue(text.endswith("\n"), f"{path.name} has no trailing newline")
+
     def test_round_trip_is_stable(self) -> None:
         twice = moodfmt.parse(moodfmt.serialize(self.board))
         self.assertEqual(moodfmt.serialize(twice), self.text)

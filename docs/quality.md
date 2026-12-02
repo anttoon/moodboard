@@ -5,12 +5,12 @@ command that decides it, so a disagreement is a command you can run, not a
 number you have to trust. Re-score by running the checks, not by rereading this
 page.
 
-**Read this before the numbers.** Everything below was measured in a clean
-`git clone` of the published repository (`anttoon/moodboard`, commit
-`b75e666`), not on the author's working tree — a score that is only true in an
-unpublished directory is not a score for the artefact. The clone is
-`~/.hermes/cache/scratch/mb-fresh` on this machine; anywhere else it is
-`git clone https://github.com/anttoon/moodboard`.
+**Read this before the numbers.** Every score below is a command you run in a
+clean `git clone https://github.com/anttoon/moodboard` — not in the author's
+working tree, and not on trust. The page quotes what the commands printed the
+last time it was measured; where a number can move (a test count), the page says
+so, and the command is still the claim. Nothing here asks you to believe a figure
+you cannot recompute.
 
 The bar is **9.5 on every row**, and rows 1–8 are commands. Rows 9 and 10 are
 not, and no amount of engineering closes them: they need a stranger, and a
@@ -18,14 +18,14 @@ project. They are left open below rather than scored by assertion.
 
 | # | Dimension | Decided by | Measured | Score |
 |---|---|---|---|---|
-| 1 | The format and its parser agree | `tests.test_moodfmt` (round-trip, canonical form, every rejection has a reason) | 41 tests, OK; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
-| 2 | The gate is arithmetic, and its codes are stable | `tests.test_check_profile`, `tests.test_moodreview` | 0 clean · 2 unparseable · 3 render promise broken · 4 profile broken, each with a test | 9.5 |
-| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 44 commands replayed, 0 failed, 14 docs, every link resolves; the 6 skips are printed by name with their reason (four placeholder paths, two commands that need a running server) | 9.5 |
+| 1 | The format and its parser agree | `tests.test_moodfmt` (round-trip, canonical form, every rejection has a reason) | 42 tests, OK; every shipped board is canonical; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
+| 2 | The gate is arithmetic, and its codes are stable | `tests.test_check_profile`, `tests.test_moodreview`, `tests.test_moodfmt` | `moodreview` 0 clean · 2 unparseable · 4 profile broken; `tools/check.py` adds 3 for a broken render promise — all four reached by a test, each with its own named assertion | 9.5 |
+| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 0 failed, 0 unaccounted commands: every command-shaped line in every fence is either replayed to its documented exit code or printed under *not run* with a reason — `console` fences, `cd x && …` forms and `echo $?` transcripts included. The command prints its own counts; this page does not restate them | 9.5 |
 | 4 | The first run works wherever it lands | `tests.test_demo`, then `moodboard/moodlens.py demo` from a foreign directory | exit 0 from a foreign directory in the clone | 9.5 |
-| 5 | The tree holds nothing a stranger should not receive | `python3 scripts/check_repo.py` in the clone; `scripts/publish_moodboard.py --check` in the source repo | clone: `113 tracked files, nothing that must not be published` — litter, absolute home paths, key-shaped strings and stray files each fail it; source: "mirror is up to date", with unclaimed files reported as strays and deletion only under `--prune` | 9.5 |
-| 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir; `--allow-unavailable`; `--strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
-| 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | 310 tests, OK, 392 s (the editor e2e is most of it); the same modules pass in the source tree | 9.5 |
-| 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 5, 0`) | 9.5 |
+| 5 | The tree is what the publisher wrote | `python3 scripts/check_repo.py` in the clone | every file the publisher wrote is claimed by `MANIFEST.sha256` and matches its hash, and every tracked file is either claimed or on the declared housekeeping/generated list (`.gitignore`, `LICENSE`, `.github/`, the demo's `docs/index.html` and `docs/review/`): an edit after the publish, or a file nobody wrote, is a named failure. Litter, absolute home paths and key-shaped strings fail the same command | 9.5 |
+| 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir; `--only stub`; `--allow-unavailable`; `--strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--only stub` → 5, because the shipped stub always says *nothing to object to* and is never counted as a review; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
+| 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | 318 tests, OK, ~6 min (the editor e2e is most of it); `scripts/check_moodboard_tests.sh` runs the same modules from the source tree. The count moves with every test added; the exit code is the claim | 9.5 |
+| 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 5, 0`), on a machine with no model login | 9.5 |
 | 9 | A human reads it and wants to keep going | — | not measured; needs a person who did not write it | **open** |
 | 10 | It survived a real project | — | not measured; needs a board someone actually ships against | **open** |
 
@@ -63,6 +63,59 @@ scoring argument:
   module the runner did not include), and "100+ tests" where the file holds 41.
   The page now quotes what the commands printed.
 
+## What the second hostile review found, and what each finding changed
+
+Two independent critics were given the published clone and told to break its
+claims. Both found real ones, and every fix below is a check rather than a
+promise:
+
+- **A fence language the checker did not execute was not even a skip.** The
+  quality page's own re-score recipe is a `console` block; only
+  `bash`/`sh`/`shell`/plain were replayed, so an invalid flag in this page's
+  first command left `0 failed, exit 0`. `console` fences now execute (prompts
+  stripped), and every command-shaped line in a fence that is not executed must
+  carry `# not replayed: <why>` — otherwise the run fails.
+- **Only four shell forms were recognised.** `cd moodboard && python3 …` was
+  invisible in exactly the same way. Detection is now "does the line start with a
+  command word or a `.py`/`.sh`", so a form nobody anticipated is either replayed
+  or named.
+- **`*` was treated as a placeholder.** `check.py moodboard/examples/*.mood
+  --strict` — a real command that passes — was skipped because a glob was
+  mistaken for a synopsis. Globs are replayed; a glob that matches nothing is a
+  finding, not a skip.
+- **"Replay" meant "same exit code".** A model transcript in `lenses.md` had
+  drifted from six findings to three and `check_docs` still said the doc does what
+  it says. Transcripts that cannot be reproduced are now labelled as such, and a
+  documented `echo $?` is compared with the status the command actually returned,
+  inside one shell, so the sequence is replayed the way a reader types it.
+- **Check 5 needed a model login.** The bare `--only codex-critic` transcript in
+  `lenses.md` made `check_docs` exit 1 on any machine without that account, so
+  "5 of 5" was really 4 of 5 for a stranger. The transcript is labelled
+  (non-replayed), and the run is now machine-independent.
+- **The stub counted as a review.** `--only stub` exits 5 now: the shipped stub
+  always answers *nothing to object to*, and that is wiring, not a verdict. The
+  plain run still exits 0 when a source lens actually read the board.
+- **Row 5 rested on a command that does not exist in the published tree.** The
+  publisher lives outside the mirror, so "generated, not remembered" was
+  unfalsifiable there. The publisher now writes `MANIFEST.sha256`, and
+  `scripts/check_repo.py` — shipped in the clone — recomputes every hash and
+  fails on any tracked file the manifest does not claim.
+- **Row 2's fourth code belonged to another tool.** `moodreview` emits 0/2/4;
+  code 3 is `tools/check.py` failing the render promise, and nothing asserted it.
+  There is a test now, and the row names the tool each code belongs to.
+- **The starter board failed its own formatter.** `examples/empty.mood` shipped
+  without a final newline, so `fmt --check` failed on the first file a reader
+  opens and `fmt` rewrote it in place. Fixed, and pinned: every shipped board must
+  be canonical.
+- **This page carried the author's scratch path** and a commit hash two edits out
+  of date. Both are gone; the page now names the clone URL and the commands, and
+  the commands print their own numbers.
+- **The "sandbox" was only a working directory.** Symlinked trees meant
+  `cd moodboard && …` put the shell back in the author's repository, so a command
+  in a fence could write anywhere; HOME and every API key were inherited too. The
+  sandbox is now a copy of the tree with HOME and TMPDIR inside it and an
+  environment stripped to PATH and a locale.
+
 ## Defects fixed in the same pass
 
 - `moodfmt add … text "a sentence"` wrote the sentence into the target column
@@ -95,20 +148,25 @@ scoring argument:
 
 From a fresh clone, in this order:
 
-```console
-python3 scripts/check_docs.py               # docs truth: commands + links
-python3 scripts/check_repo.py               # nothing in the tree a stranger should not get
-python3 moodboard/moodlens.py demo          # the first run
-python3 -m unittest discover -s tests -t .  # the suite (≈7 min, editor e2e included)
+```bash
+python3 scripts/check_docs.py --doc quickstart.md --no-links  # the checker, run on one doc (it cannot replay itself)
+python3 scripts/check_repo.py                                 # not replayed: needs the clone's git metadata
+python3 moodboard/moodlens.py demo                            # the first run
+python3 -m unittest discover -s tests -t .                    # not replayed: ~7 minutes
 ```
+
+The first line is deliberately narrow: `check_docs.py` replays the *other* docs
+inside a temporary directory, so a full run of it from this fence would recurse.
+Narrowing it to one document keeps the command real — a flag this checker does
+not take fails here — without asking the checker to run itself. The full run is
+`python3 scripts/check_docs.py`, and that is what row 3 scores.
 
 Then `AGENTS.md`, verbatim: five commands, exit codes `0, 0, 4, 5, 0`.
 
 The one check a reader cannot run is the publisher itself, because it lives
-outside the published tree: in the source repository,
-`scripts/publish_moodboard.py --check` prints `mirror is up to date`, or names
-every file that drifted — and every file the manifest does not claim.
-`scripts/check_repo.py` is the published half of that: it applies to the tree you
-received, and it fails on litter, absolute home paths and key-shaped strings.
+outside the published tree. It no longer needs to be taken on faith: the publisher
+writes `MANIFEST.sha256` with the hash of every file it produced, and
+`scripts/check_repo.py` — which ships in the tree — recomputes them. A hand-edit
+to the published repository after the publish is a named failure, not a rumour.
 
 If a row's command fails, the row's score is not a matter of opinion.

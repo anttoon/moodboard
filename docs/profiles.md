@@ -152,10 +152,16 @@ the board: that is the answer to *who reviews the reviewer*.
 Four commands, one review:
 
 ```bash
-moodreview.py check board.mood --profile design/brand.moodprofile       # exit 0, 2 or 4
-moodreview.py review --new board.mood --profile design/brand.moodprofile --format markdown
-moodreview.py review --new board.mood --old main.mood --profile design/brand.moodprofile --format github
-moodreview.py packet main.mood board.mood --profile design/brand.moodprofile -o packet.html
+python3 moodboard/moodreview.py check examples/home-automation.mood \
+    --profile examples/studio.moodprofile                    # exit 0
+python3 moodboard/moodreview.py review --new examples/home-automation.mood \
+    --profile examples/studio.moodprofile --format markdown  # exit 0
+python3 moodboard/moodreview.py review --new examples/beige-saas.mood \
+    --old examples/home-automation.mood \
+    --profile examples/studio.moodprofile --format github    # exit 4
+python3 moodboard/moodreview.py packet examples/empty.mood \
+    examples/beige-saas.mood \
+    --profile examples/studio.moodprofile -o packet.html     # exit 4
 ```
 
 `--format github` prints `{event, verdict, body, comments}` — the JSON a bot

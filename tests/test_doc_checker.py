@@ -58,7 +58,7 @@ class DocChecker(unittest.TestCase):
         result = run(self.root)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("2 replayed", result.stdout)
-        self.assertIn("0 skipped", result.stdout)
+        self.assertIn("0 not run", result.stdout)
 
     def test_a_broken_command_in_a_fence_fails_the_check(self) -> None:
         self.write(
@@ -91,6 +91,73 @@ class DocChecker(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("not run", result.stdout)
         self.assertIn("placeholder", result.stdout)
+
+    def test_a_console_fence_is_executed_like_a_shell_fence(self) -> None:
+        # The quality page's own re-score recipe is a ```console block. When only
+        # bash/sh/shell/plain were executed, a bogus flag there was invisible.
+        self.write(
+            "```console\n"
+            "$ python3 moodboard/moodfmt.py view --this-flag-does-not-exist\n"
+            "```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("1 failed", result.stdout)
+
+    def test_a_shell_form_the_checker_did_not_anticipate_still_runs(self) -> None:
+        self.write(
+            "```bash\n"
+            "cd moodboard && python3 moodfmt.py new invitation --title T "
+            '--scope "feature wall" --intent "warm" --out ../fresh-board.mood\n'
+            "```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("1 replayed", result.stdout)
+
+    def test_a_command_in_a_fence_that_is_not_executed_must_be_labelled(self) -> None:
+        self.write("```text\npython3 moodboard/moodfmt.py view board.mood\n```\n")
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("not labelled", result.stdout)
+
+        self.write(
+            "```text\n"
+            "# not replayed: this transcript is what a model printed\n"
+            "python3 moodboard/moodfmt.py view board.mood\n"
+            "```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("this transcript is what a model printed", result.stdout)
+
+    def test_a_command_cannot_write_outside_the_sandbox(self) -> None:
+        """`cd` through a symlinked tree put the shell back in the real repo.
+
+        A reviewer proved the "sandbox" was only a cwd by dropping a `mkdir -p`
+        for their own scratch directory into a fence: it ran, and it survived.
+        """
+        self.write("```bash\ncd moodboard && touch ../escaped-by-a-doc.txt\n```\n")
+        result = run(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse((self.root / "escaped-by-a-doc.txt").exists())
+
+    def test_the_documented_status_is_compared_with_the_real_one(self) -> None:
+        body = (
+            "```bash\n"
+            'python3 -c "import sys; sys.exit(2)"\n'
+            "$ echo $?\n"
+            "{status}\n"
+            "```\n"
+        )
+        self.write(body.format(status="2"))
+        result = run(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+        self.write(body.format(status="3"))
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("prints '2', doc says 3", result.stdout)
 
 
 if __name__ == "__main__":

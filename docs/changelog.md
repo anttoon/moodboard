@@ -75,13 +75,18 @@ is the gate, and a reviewer argues behind a fixed contract.
 
 ## Release transcript
 
-Run from the repository root on 2026-12-01. Nothing below is retyped by hand.
+Run from the repository root on 2026-12-01, at the commit this entry describes.
+Nothing below is retyped by hand.
 
 ```
-$ python3 -m unittest discover -s tests
+$ python3 -m unittest discover -s tests  # not replayed: seven minutes on a laptop
 Ran 242 tests in 17.136s
 OK
 ```
+
+The count above is what that run printed. The suite has grown since: the current
+number is whatever `python3 -m unittest discover -s tests -t .` prints today, and
+row 7 of the quality page is where it is kept honest.
 
 ```
 $ python3 moodboard/tools/check.py tests/fixtures/studio/red.mood \

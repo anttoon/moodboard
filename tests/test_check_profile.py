@@ -43,6 +43,28 @@ class CheckProfile(unittest.TestCase):
         clean = run(CHECK, RED, "--quiet")
         self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
 
+    def test_a_broken_render_promise_exits_three(self) -> None:
+        """Code 3 belongs to `tools/check.py`, not to `moodreview`, and it is tested.
+
+        The render promise is a ref that names media nobody generated: the board
+        parses, every rule passes, and the artefact it describes cannot be built.
+        That is a different failure from a profile finding (4) and from a board
+        that will not parse (2), and a pipeline that treats them the same ships
+        the wrong thing.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            board = Path(tmp) / "unbuilt.mood"
+            board.write_text(
+                "mood/1 unbuilt\n\n"
+                "[meta]\ntitle unbuilt\nscope feature deck\n\n"
+                "[brief]\nintent a deck that has not been rendered yet\n\n"
+                "[refs]\nr1 img @0,0 100x100 media/never-generated.svg 1200x800\n"
+            )
+            r = run(CHECK, board, "--quiet")
+            self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+            self.assertIn("media", r.stdout)
+            self.assertIn("never-generated.svg", r.stdout)
+
     def test_reason_travels_with_the_finding(self) -> None:
         r = run(CHECK, RED, "--profile", PROFILE, "--quiet")
         self.assertIn("a word that means nothing to a builder", r.stdout)

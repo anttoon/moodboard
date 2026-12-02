@@ -40,7 +40,7 @@ Everything below is in service of those two sentences.
 | Read-only web view usable in VS Code, harnesses, git previews | Being a general canvas app (that's Obsidian Canvas) |
 | Build contract: board → target + bar → critique loop | Replacing the design process |
 
-Attachment: `scope feature projects/mia-hq/floorplan` keeps the board next to the
+Attachment: `scope feature projects/home/floorplan` keeps the board next to the
 code it governs (`features/<path>/mood.mood` or `docs/mood/<id>.mood`), so a
 feature branch carries its own brief.
 

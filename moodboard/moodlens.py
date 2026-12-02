@@ -273,14 +273,22 @@ def cmd_run(args) -> int:
         print(paint(f"{len(unavailable) + len(missing_asked)} lens(es) could not run — that is not an approval.", DIM))
 
     # Asking for a review and getting none back is an error, not a pass — that is
-    # what `--allow-unavailable` exists to override. A plain run that happens to
-    # find no lenses still reports the gate's verdict: the format does not depend
-    # on lenses being installed.
-    anything = any(r.state != "unavailable" for r in results)
+    # what `--allow-unavailable` exists to override. The same holds for a plain
+    # run: the shipped stub@1 always answers, and counting it as "a lens produced
+    # a result" is how a machine with no working model lens used to exit 0 under a
+    # line that said "2 lens(es) could not run — that is not an approval."
+    produced = [
+        r for r in results if r.state in ("reported", "nothing") and not r.lens.startswith("stub@")
+    ]
     if (missing_asked or unavailable_asked) and not args.allow_unavailable:
         return 5
-    if not anything:
+    if not produced:
+        # `--only stub` never reviews anything: the stub exists to prove the
+        # wiring, and it always answers "nothing to object to". A script reading
+        # the exit code must not take that for a pass.
         print(paint("no lens produced a result.", DIM))
+        if not args.allow_unavailable:
+            return 5
     if args.strict_lenses and unavailable:
         return 5
     if args.strict_lenses and any(r.findings for r in results):
@@ -394,7 +402,13 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_demo)
 
     args = ap.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except lenses.LensError as exc:
+        # A pack directory that is not a pack, or two packs claiming one version,
+        # is the user's mistake to fix — not a traceback to read on a review.
+        print(f"moodlens: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

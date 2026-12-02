@@ -58,10 +58,12 @@ usually has.
 `unavailable`. There is no `ok` and no `approved`, because the interesting failure
 is a reviewer that could not run and whose silence then reads as consent. A lens
 that did not run says *unavailable*, is printed in the output, and the run exits
-**5** when it is the lens you asked for with `--only` — or when no lens produced
-anything at all. `--allow-unavailable` is the explicit way to say "I know this
-machine has no lenses; the gate is all I wanted". `--strict-lenses` goes further
-and treats *any* unavailable lens as 5, and any finding as 4.
+**5** when it is the lens you asked for with `--only` — or when nothing but the
+shipped stub answered. The stub always says *nothing to object to*; it proves the
+wiring and is never counted as a review, so `--only stub` exits 5 too.
+`--allow-unavailable` is the explicit way to say "I know this machine has no
+lenses; the gate is all I wanted". `--strict-lenses` goes further and treats *any*
+unavailable lens as 5, and any finding as 4.
 
 **A lens never gates.** Nothing in `moodlens.py` returns an exit code for a
 finding. The gate is the profile. A lens that could block a merge would let
@@ -202,7 +204,7 @@ useful kind of lens: no skills to install, no API key, and it finishes in about
 ten seconds.
 
 ```
-$ python3 moodboard/moodlens.py run examples/beige-saas.mood --only codex-critic
+$ python3 moodboard/moodlens.py run examples/beige-saas.mood --only codex-critic  # not replayed: model output, needs a logged-in codex
 board  examples/beige-saas.mood
 lens   codex-critic@2026.11
   reported     6 findings
@@ -283,9 +285,10 @@ a missing pack is not a reason to skip the review: run the packs you have.
 ```sh
 python3 moodboard/moodlens.py list                         # what is installed
 python3 moodboard/moodlens.py show tells@2026.11           # one pack's claims
-python3 moodboard/moodlens.py run BOARD.mood --only tells  # one lens
-python3 moodboard/moodlens.py run BOARD.mood --profile P   # gate + every lens
-python3 moodboard/moodlens.py run BOARD.mood --json        # for a pipeline
+python3 moodboard/moodlens.py run examples/beige-saas.mood --only tells  # one lens
+python3 moodboard/moodlens.py run examples/home-automation.mood \
+    --profile examples/studio.moodprofile       # gate + every lens
+python3 moodboard/moodlens.py run examples/beige-saas.mood --json        # for a pipeline
 python3 moodboard/moodlens.py demo                         # the guided tour
 ```
 

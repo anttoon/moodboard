@@ -371,13 +371,26 @@ class Cli(unittest.TestCase):
         self.assertEqual(proc.returncode, 5)
         self.assertIn("not an approval", proc.stdout)
 
-    def test_saying_yes_to_a_review_that_did_not_happen_is_explicit(self):
+    def test_saying_yes_to_a_review_that_did_not_happen_is_explicit(self) -> None:
         proc = self.cli(
             "run", str(SLOP), "--only", "claude-design", "--allow-unavailable",
             env={"CLAUDE_SKILLS_DIR": ""},
         )
         self.assertEqual(proc.returncode, 0)
         self.assertIn("not an approval", proc.stdout)
+
+    def test_the_stub_is_wiring_and_never_counts_as_a_review(self) -> None:
+        """`--only stub` used to exit 0 while printing "no lens produced a result".
+
+        The stub always answers "nothing to object to", so counting it as a lens
+        that produced something made the documented failure branch dead code — a
+        machine with no working lens reported success to the shell.
+        """
+        proc = self.cli("run", str(SLOP), "--only", "stub")
+        self.assertEqual(proc.returncode, 5, proc.stdout)
+        self.assertIn("no lens produced a result", proc.stdout)
+        allowed = self.cli("run", str(SLOP), "--only", "stub", "--allow-unavailable")
+        self.assertEqual(allowed.returncode, 0, allowed.stdout)
 
     def test_strict_lenses_is_opt_in_and_says_5(self):
         proc = self.cli("run", str(SLOP), "--only", "claude-design", "--strict-lenses", env={"CLAUDE_SKILLS_DIR": ""})

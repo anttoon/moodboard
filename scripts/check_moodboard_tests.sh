@@ -27,5 +27,7 @@ exec python3 -m unittest \
   tests.test_lens_contract \
   tests.test_standalone_path \
   tests.test_moodboard_tooling \
+  tests.test_reviewer_contract \
+  tests.test_work_spine \
   tests.test_editor_e2e \
   "$@"
