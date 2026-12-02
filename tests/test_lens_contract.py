@@ -396,6 +396,19 @@ class Cli(unittest.TestCase):
         proc = self.cli("run", str(SLOP), "--only", "claude-design", "--strict-lenses", env={"CLAUDE_SKILLS_DIR": ""})
         self.assertEqual(proc.returncode, 5)
 
+    def test_strict_lenses_turns_a_lens_finding_into_4(self):
+        """The 4 must come from the lens, not from a profile the board already fails.
+
+        The documented exercise used `beige-saas` with the studio profile, which
+        exits 4 for its own reasons, so the row proved nothing about findings.
+        With no profile the gate is 0 and the only difference is --strict-lenses.
+        """
+        soft = self.cli("run", str(SLOP), "--only", "tells")
+        self.assertEqual(soft.returncode, 0, soft.stdout)
+        strict = self.cli("run", str(SLOP), "--only", "tells", "--strict-lenses")
+        self.assertEqual(strict.returncode, 4, strict.stdout)
+        self.assertIn("reported", strict.stdout)
+
     def test_the_gate_and_the_lens_do_not_agree_and_that_is_the_point(self):
         gate = subprocess.run(
             [sys.executable, str(MOOD / "tools" / "check.py"), str(SLOP)],

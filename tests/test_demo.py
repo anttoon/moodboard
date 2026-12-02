@@ -42,10 +42,32 @@ class DemoFromAnywhere(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            cls.plain = run_demo(Path(tmp))
-        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as skills:
-            cls.with_skills = run_demo(Path(tmp), {"CLAUDE_SKILLS_DIR": skills})
+        # The directories outlive the run on purpose: "nothing is written into
+        # that directory" is a claim about the directory afterwards, and a
+        # TemporaryDirectory deleted in the same block deletes the evidence.
+        cls._tmp = tempfile.TemporaryDirectory()
+        root = Path(cls._tmp.name)
+        cls.plain_dir = root / "plain"
+        cls.plain_dir.mkdir()
+        cls.skills_dir = root / "skills"
+        cls.skills_dir.mkdir()
+        cls.with_skills_dir = root / "with-skills"
+        cls.with_skills_dir.mkdir()
+        cls.plain = run_demo(cls.plain_dir)
+        cls.with_skills = run_demo(cls.with_skills_dir, {"CLAUDE_SKILLS_DIR": str(cls.skills_dir)})
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tmp.cleanup()
+
+    def test_nothing_is_written_into_the_directory_it_runs_in(self) -> None:
+        for name, directory in (
+            ("plain", self.plain_dir),
+            ("with-skills", self.with_skills_dir),
+            ("skills", self.skills_dir),
+        ):
+            entries = sorted(p.name for p in directory.iterdir())
+            self.assertEqual(entries, [], f"the demo wrote into the {name} directory: {entries}")
 
     def test_runs_from_a_directory_that_is_not_the_repo(self) -> None:
         proc = self.plain
