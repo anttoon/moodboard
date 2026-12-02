@@ -21,7 +21,7 @@ and a check that says whether it did.
 A screen board argues about colour. A physical board argues about what can be
 made, for how much, at what tolerance. Those three go in `[brief]`:
 
-```
+```text
 process   shell printed in two halves with a screw channel; dial turned, then bead-blasted
 tolerance hopper seat +0.2/-0.0 mm so it seals without a gasket; auger bore H7
 budget    38 EUR BOM at 250 units, tooling under 2000 EUR
@@ -47,7 +47,7 @@ chat message, it does not exist an hour later.
 The last row is the one that gets people into trouble, and it is the one a
 profile can police. In `examples/studio/design/hardware.moodprofile`:
 
-```
+```text
 [forbid]
 tag    render   "a hero render before the geometry is real is a promise nobody can keep"
 ```
@@ -73,7 +73,7 @@ which is exactly what the review is for.
 
 When the first doser under-doses, the board gains a ref, not a footnote:
 
-```
+```text
 r8 img @440,600 420x280 media/print-03.jpg 1600x1200 by=human tags=failure,dfm "third print: 16.8 g on a 18 g target, auger bore oval by 0.3 mm — the boss is too thin to hold the bearing"
 ```
 

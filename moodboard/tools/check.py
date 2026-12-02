@@ -7,7 +7,7 @@ all three modes, then holds the output to the contract the viewers rely on.
 
     python3 moodboard/tools/check.py board.mood
     python3 moodboard/tools/check.py board.mood --json --strict
-    python3 moodboard/tools/check.py moodboard/examples/*.mood
+    python3 moodboard/tools/check.py examples/*.mood
 
 Exit codes (stable, safe to branch on in CI; the full table lives in
 `docs/spec.md` §12):

@@ -46,7 +46,7 @@ PACKS = ROOT / "lenses" / "packs"
 def _examples_dir() -> Path:
     """The examples, wherever this tree keeps them.
 
-    Source layout: moodboard/moodlens.py + moodboard/examples/ next to it.
+    Source layout: moodboard/moodlens.py + examples/ next to it.
     Published layout: moodboard/moodlens.py + examples/ one level up.
     A demo that only works in one of them is a demo that breaks on the person
     who just cloned it, which is the only person it exists for.

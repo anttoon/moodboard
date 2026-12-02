@@ -108,7 +108,7 @@ the same refs, notes, profile and review; what changes is that `process`,
 - **Layered**: the kernel is the file and the three rules; strictness lives in
   optional profiles; every surface that touches a board is a replaceable adapter.
   The boundary and the two end-case profiles are in `moodboard-profiles.md`;
-  review and acceptance ride on git and CI, shown in `docs/board-review/`.
+  review and acceptance ride on git and CI, shown in `docs/review/`.
 
 ## 6. Open questions
 

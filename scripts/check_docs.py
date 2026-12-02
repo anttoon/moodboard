@@ -103,6 +103,12 @@ PROSE_PATH_RE = re.compile(
     r"`((?:docs|examples|moodboard|scripts|tests|tools)/[A-Za-z0-9._/-]+"
     r"\.(?:moodprofile|mood|md|py|sh|html|json|svg|mjs|txt|ya?ml))`")
 NOT_IN_TREE = "not in this tree"
+# A directory named in prose: "the review packet is shown in `docs/review/`".
+# Only a repo path, only with its trailing slash. It is checked the way a named
+# file is: a reader who follows it opens something, or the sentence is a dead end.
+PROSE_DIR_RE = re.compile(
+    r"`((?:docs|examples|moodboard|scripts|tests|tools|\.github)"
+    r"/[A-Za-z0-9._/-]+/)`")
 # Pages the demo writes into the mirror that no copy in this tree publishes.
 # Prose may name them: whoever cloned the mirror has them. `docs/review/*.html`
 # belongs to the same class, but a `*` never reaches PROSE_PATH_RE.
@@ -541,6 +547,30 @@ def layout_aliases(clean: str, root: Path) -> set[str]:
     return out
 
 
+def dir_aliases(clean: str, root: Path) -> set[str]:
+    """Every name the publisher gives this directory, read from its own manifest.
+
+    Derived the way `layout_aliases` is: a pair whose two sides sit in different
+    directories is a directory the publisher moved, so prose may name either.
+    """
+    out = {clean}
+    publisher = _publisher(root)
+    if publisher is None:
+        return out
+    for source, target in getattr(publisher, "MANIFEST", ()):
+        if source == target or "/" not in source or "/" not in target:
+            continue
+        old = source.rsplit("/", 1)[0] + "/"
+        new = target.rsplit("/", 1)[0] + "/"
+        if old == new:
+            continue
+        if clean == new:
+            out.add(old)
+        elif clean == old:
+            out.add(new)
+    return out
+
+
 def prose_lines(text: str) -> list[tuple[int, str]]:
     """Lines outside every fence: the prose a reader sees rendered."""
     fenced: set[int] = set()
@@ -574,6 +604,8 @@ def check_links(root: Path, docs: list[Path]) -> list[str]:
                 continue
             for path in PROSE_PATH_RE.findall(line):
                 targets.append(("named path", path))
+            for path in PROSE_DIR_RE.findall(line):
+                targets.append(("named directory", path))
         for kind, raw in targets:
             clean = raw.split("#")[0].strip()
             if not clean or clean.startswith("$") or "*" in clean or "<" in clean:
@@ -584,6 +616,13 @@ def check_links(root: Path, docs: list[Path]) -> list[str]:
             # gives it. Both trees get this check, but only the source has a
             # publisher to read the pairs from; a clone of the published tree
             # must therefore open every path its own prose names.
+            if kind == "named directory":
+                if not any((root / c).is_dir() for c in dir_aliases(clean, root)):
+                    problems.append(
+                        f"{doc.relative_to(root)}: missing {kind} {clean} — "
+                        f"nothing at that path here; name one that exists, or mark "
+                        f"the mention 'not in this tree: why'")
+                continue
             if not any((root / c).exists() for c in layout_aliases(clean, root)):
                 problems.append(
                     f"{doc.relative_to(root)}: missing {kind} target {clean} — "
@@ -922,14 +961,19 @@ def main(argv: list[str] | None = None) -> int:
                     elif args.verbose:
                         print(f"  ok    {where}  exit {code}")
 
-    if not args.doc:
-        for name in unpublished_docs(root, moodboard_docs(root)):
-            failed += 1
-            failures.append(
-                f"{name}  is in docs/ but not in the publisher's plan, and the page does not say so\n"
-                f"    add it to the publisher's plan, or mark it `<!-- not published: why -->`"
-            )
-            print(f"  FAIL  {name}  not published; the page does not say why")
+    # A page outside the publisher's plan is a page the reader never gets, and
+    # `--doc docs/newpage.md` used to certify exactly that page: the rule ran
+    # only in the full scan. It follows the selection now.
+    selected = {path.resolve() for path in docs} if args.doc else None
+    for name in unpublished_docs(root, moodboard_docs(root)):
+        if selected is not None and (root / name).resolve() not in selected:
+            continue
+        failed += 1
+        failures.append(
+            f"{name}  is in docs/ but not in the publisher's plan, and the page does not say so\n"
+            f"    add it to the publisher's plan, or mark it `<!-- not published: why -->`"
+        )
+        print(f"  FAIL  {name}  not published; the page does not say why")
 
     print()
     print(f"{ran} replayed, {skipped} not run, {failed} failed, in {len(docs)} doc(s)")

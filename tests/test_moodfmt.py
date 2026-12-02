@@ -65,7 +65,7 @@ class ExampleBoardTests(unittest.TestCase):
         formatter and was silently rewritten by the first `fmt`.
 
         The published tree ships the boards twice: `examples/` is what the docs
-        quote, `moodboard/examples/` is what the tools default to. Globbing only
+        quote, `examples/` is what the tools default to. Globbing only
         the second copy left the first unchecked, so a non-canonical board a
         reader opens passed this test and failed `fmt --check` by hand.
         """

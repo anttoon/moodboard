@@ -1,7 +1,7 @@
 # Provenance — the studio review fixtures
 
 These files are a frozen copy of the demo repository that builds the review
-packets in `docs/board-review/`. They are test data: they must not change,
+packets in `docs/review/`. They are test data: they must not change,
 because the packaging tests and the docs quote their findings.
 
 | fixture | what it is |

@@ -474,7 +474,7 @@ pipeline never needs the editor, and the editor never gets to invent syntax.
 
 | # | Artifact | Lives in | Owner | Contract |
 |---|---|---|---|---|
-| 1 | **The board** — one `.mood` file plus its `media/` | `moodboard/examples/` (committed), or any project | the human, then agents | the format is the meaning; everything else is a view |
+| 1 | **The board** — one `.mood` file plus its `media/` | `examples/` (committed), or any project | the human, then agents | the format is the meaning; everything else is a view |
 | 2 | **The format + gate** — parser, serializer, validator, `check.py` | `moodboard/moodfmt.py`, `moodboard/tools/check.py` | pipelines, pre-commit, CI | one writer, stable exit codes, deterministic output |
 | 3 | **The read-only renderer** — `--mode static` | `moodboard/moodview.py` | git hosts, chat previews, print, VS Code | zero script, zero network, identical markup to the live board |
 | 4 | **The live renderer + edit host** — `--mode interactive`, `--mode edit`, `serve.py`, `editor.js` | same folder | the human at the board | gestures write through JSON to `moodfmt`; the file is never edited by hand in the browser |
@@ -486,7 +486,7 @@ pipeline never needs the editor, and the editor never gets to invent syntax.
 ```sh
 python3 moodboard/tools/check.py board.mood              # human report
 python3 moodboard/tools/check.py board.mood --json       # machine report
-python3 moodboard/tools/check.py moodboard/examples/*.mood --strict  # missing media is fatal
+python3 moodboard/tools/check.py examples/*.mood --strict  # missing media is fatal
 ```
 
 Exit codes, stable on purpose: **0** clean, **2** the file does not parse or

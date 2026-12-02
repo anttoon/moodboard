@@ -435,6 +435,19 @@ class UnpublishedPages(unittest.TestCase):
         )
         self.assertEqual(self.missing(), [])
 
+    def test_a_selected_page_outside_the_plan_still_fails(self) -> None:
+        # `--doc docs/litter.md` used to certify exactly the page no reader can
+        # see: the plan check ran only in the full scan.
+        (self.root / "moodboard").mkdir()
+        result = run(self.root, "--doc", "docs/litter.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("not published", result.stdout)
+
+    def test_selecting_a_planned_page_is_not_dragged_down_by_litter(self) -> None:
+        (self.root / "moodboard").mkdir()
+        result = run(self.root, "--doc", "docs/spec.md")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 class ProsePaths(unittest.TestCase):
     """A path a page names in prose is a promise, and promises get checked.
@@ -491,6 +504,32 @@ class ProsePaths(unittest.TestCase):
             len(checker.check_links(self.root, [self.page("The page is `docs/moodboard-x.md`.")])),
             1,
         )
+
+    def test_a_named_directory_that_does_not_exist_is_a_failure(self) -> None:
+        # The path ending in `/` was read as "some directory somewhere" and
+        # never resolved. `docs/review/` shipped that way into a tree
+        # where only `docs/review/` exists, and the gate said nothing.
+        problems = self.flags("The packets live in `docs/never-a-directory/` today.")
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("missing named directory docs/never-a-directory/", problems[0])
+
+    def test_a_named_directory_that_exists_is_fine(self) -> None:
+        (self.root / "docs" / "review").mkdir()
+        self.assertEqual(self.flags("The packets live in `docs/review/`."), [])
+
+    def test_a_directory_moves_with_the_files_the_publisher_moved(self) -> None:
+        (self.root / "docs" / "review").mkdir()
+        publisher = self.root / "scripts" / "publish_moodboard.py"
+        publisher.parent.mkdir()
+        publisher.write_text(
+            'MANIFEST = [("docs/review/hostile.md", "docs/review/hostile.md")]\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(self.flags("The packet is in `docs/review/`."), [])
+        publisher.unlink()
+        problems = self.flags("The packet is in `docs/review/`.")
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("missing named directory docs/review/", problems[0])
 
 
 if __name__ == "__main__":
