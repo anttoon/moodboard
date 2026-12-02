@@ -20,11 +20,11 @@ project. They are left open below rather than scored by assertion.
 |---|---|---|---|---|
 | 1 | The format and its parser agree | `tests.test_moodfmt` (round-trip, canonical form, every rejection has a reason) | 42 tests, OK; every shipped board is canonical; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
 | 2 | The gate is arithmetic, and its codes are stable | `tests.test_check_profile`, `tests.test_moodreview`, `tests.test_moodfmt` | `moodreview` 0 clean · 2 unparseable · 4 profile broken; `tools/check.py` adds 3 for a broken render promise — all four reached by a test, each with its own named assertion | 9.5 |
-| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 0 failed, 0 unaccounted commands: every command-shaped line in every fence is either replayed to its documented exit code or printed under *not run* with a reason — `console` fences, `cd x && …` forms and `echo $?` transcripts included. The command prints its own counts; this page does not restate them | 9.5 |
+| 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 0 failed, 0 unaccounted commands: every command-shaped line in every fence is either replayed to its documented exit code or printed under *not run* with a reason — `console` fences, `cd x && …` forms and `echo $?` transcripts included. The command prints its own counts; this page does not restate them. It also refuses a page it would otherwise not read: every `docs/*.md` must be in the publisher's plan, or carry `<!-- not published: why -->` where the reader can see it | 9.5 |
 | 4 | The first run works wherever it lands | `tests.test_demo`, then `moodboard/moodlens.py demo` from a foreign directory | exit 0 from a foreign directory in the clone | 9.5 |
 | 5 | The tree is what the publisher wrote | `python3 scripts/check_repo.py` in the clone | every file the publisher wrote is claimed by `MANIFEST.sha256` and matches its hash, and every tracked file is either claimed or on the declared housekeeping/generated list (`.gitignore`, `LICENSE`, `MANIFEST.sha256`, `.github/`, and exactly the pages the demo writes: `docs/index.html` and `docs/review/*.html` — a markdown page left in `docs/review/` is not exempt): an edit after the publish, or a file nobody wrote, is a named failure. Litter, absolute home paths and key-shaped strings fail the same command | 9.5 |
 | 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir; `--only stub`; `--allow-unavailable`; `--strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--only stub` → 5, because the shipped stub always says *nothing to object to* and is never counted as a review; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
-| 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | 318 tests, OK, ~6 min (the editor e2e is most of it); `scripts/check_moodboard_tests.sh` runs the same modules from the source tree. The count moves with every test added; the exit code is the claim | 9.5 |
+| 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | OK in the clone (~6–7 min; the editor e2e is most of it); `scripts/check_moodboard_tests.sh` runs the same modules from the source tree. The count moves with every test added, so the exit code is the claim and no count is quoted here | 9.5 |
 | 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 5, 0`), on a machine with no model login | 9.5 |
 | 9 | A human reads it and wants to keep going | — | not measured; needs a person who did not write it | **open** |
 | 10 | It survived a real project | — | not measured; needs a board someone actually ships against | **open** |
@@ -115,6 +115,35 @@ promise:
   in a fence could write anywhere; HOME and every API key were inherited too. The
   sandbox is now a copy of the tree with HOME and TMPDIR inside it and an
   environment stripped to PATH and a locale.
+
+## What the third hostile review found, and what each finding changed
+
+A third pass looked for ways a green score could be true of the author's machine
+and false of the clone. Five held:
+
+- **A page that left the manifest never left the mirror.** `docs/review/hostile.md`
+  was published once, then dropped from the plan; the mirror kept it, no scan
+  read it, and its documented command exits 4 while the page's prose implied
+  success. It is in the plan again — under the gate — and states `exit 4` as the
+  answer. The publisher's exemption for "generated" files now names the pages the
+  demo writes (`docs/index.html`, `docs/review/*.html`) instead of the directory,
+  so a markdown page dropped there is a stray again. Pinned by
+  `tests/test_publish_mirror.py`.
+- **`check_repo.py` restated that exemption, and the restatement drifted wider.**
+  The clone's copy excused the whole `docs/review/` directory too. Both sides now
+  expose `is_generated()`, and a test holds them to the same answer on the same
+  paths — a rule stated twice is only safe if something compares the two.
+- **A `--doc` selector that matched nothing printed a perfect run.** Renaming one
+  file made the checker report `0 replayed, 0 not run, 0 failed, exit 0` for a
+  document it never opened. A selector that names no document is now a failure.
+- **A page outside the plan was invisible to the gate.** The checker's scan set is
+  the publisher's plan, so a `docs/*.md` missing from it scored as `0 failed` — the
+  reader is told the docs are true while that page is never read. `check_docs`
+  now fails an unplanned page unless the page itself says why it is not published.
+- **An unlabelled fence was parsed as shell.** A sketch of a profile's sections
+  in a bare fence produced three "not run" lines, which is noise in the one list
+  that is supposed to mean "deliberately did not execute". The fence is `text`
+  now; the skip list shrank and no skip lost its reason.
 
 ## Defects fixed in the same pass
 
