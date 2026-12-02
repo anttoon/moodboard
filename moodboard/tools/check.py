@@ -222,7 +222,8 @@ IMAGE_MAGIC = (
 def image_problem(path: Path) -> str:
     """Why a file an img ref points at cannot be shown as a picture ("" if it can)."""
     try:
-        head = path.open("rb").read(512)
+        with path.open("rb") as handle:
+            head = handle.read(512)
     except OSError as exc:
         return f"cannot be read ({exc.strerror})"
     if head[4:8] == b"ftyp" and head[8:12] in (b"avif", b"avis", b"mif1", b"heic", b"heix", b"msf1"):
