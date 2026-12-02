@@ -44,7 +44,17 @@ MANIFEST_FILE = "MANIFEST.sha256"
 # else must be claimed by the manifest, or it is a file nobody can account for.
 AMBIENT = {".gitignore", "LICENSE", MANIFEST_FILE}
 GENERATED = {"docs/index.html"}
-GENERATED_PREFIXES = ("docs/review/", ".github/")
+GENERATED_PREFIXES = (".github/",)
+
+
+def is_generated(name: str) -> bool:
+    """The pages the demo writes into the mirror — `publish_moodboard.is_generated`."""
+    return name in GENERATED or (name.startswith("docs/review/") and name.endswith(".html"))
+
+
+def is_accounted(name: str) -> bool:
+    """Tracked, but not written by the publisher, and the reader still needs it."""
+    return name in AMBIENT or name.startswith(GENERATED_PREFIXES) or is_generated(name)
 
 LITTER_PARTS = {"__pycache__", "node_modules", ".DS_Store", ".ipynb_checkpoints"}
 LITTER_SUFFIXES = {".pyc", ".pyo", ".orig", ".rej", ".swp"}
@@ -131,9 +141,7 @@ def main(argv: list[str] | None = None) -> int:
             if actual != digest:
                 findings.append(f"{name}: hash differs from {MANIFEST_FILE} (edited after publish)")
         for name in files:
-            if name in claimed or name in AMBIENT:
-                continue
-            if name.startswith(GENERATED_PREFIXES) or name in GENERATED:
+            if name in claimed or is_accounted(name):
                 continue
             findings.append(f"{name}: tracked but not claimed by {MANIFEST_FILE}")
         if findings:
