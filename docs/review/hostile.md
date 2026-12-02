@@ -5,8 +5,12 @@ A real run, not a sketch: the stub reviewer on the change the profile already re
 ```bash
 python3 moodboard/moodreview.py review --new tests/fixtures/studio/red.mood \
   --old tests/fixtures/studio/main.mood \
-  --profile examples/studio/design/brand.moodprofile --reviewer stub --format markdown
+  --profile examples/studio/design/brand.moodprofile --reviewer stub --format markdown  # exit 4
 ```
+
+`exit 4` is the answer, not an accident: the profile fails, so the review is
+"changes requested" and exits non-zero like the check it wraps. The body below is
+this run's output, line for line.
 
 ### Review · Review a board
 

@@ -17,7 +17,7 @@ without it the directory is deleted.
 
 Expected shape of the run:
 
-```
+```text
 feat/headline-depth, before the fix (expect exit 4)   → 3 findings
 feat/headline-depth, after the fix  (expect exit 0)   → clean
 out/1-changes-requested.html                          → the "before" packet

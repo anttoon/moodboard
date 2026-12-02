@@ -185,7 +185,7 @@ because the absence is what the average looks like.
 A lens that is right in general can be wrong for one project. Say so in the
 profile, with a reason:
 
-```
+```text
 [lenses]
 mute tells@2026.11 T02  "this board may seed from the model; the gate counts the humans"
 ```
@@ -262,7 +262,7 @@ it runs with `--tools ""` and a budget cap so a skill reads the board and cannot
 touch anything else. If that CLI is not installed, or is logged out, the pack says
 so and the rest of the review is unaffected:
 
-```
+```text
 lens   claude-design@2026.11
   unavailable  needs $CLAUDE_SKILLS_DIR in the environment before it can run
 ```
@@ -270,7 +270,7 @@ lens   claude-design@2026.11
 Point the variable at a directory and it names the next thing it is missing, which
 on this machine is a login:
 
-```
+```text
 lens   claude-design@2026.11
   unavailable  exited 6: claude reported an error: Failed to authenticate.
                API Error: 401 OAuth access token has expired.

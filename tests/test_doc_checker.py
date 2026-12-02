@@ -26,13 +26,24 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check_docs.py"
 
 
-def run(root: Path) -> subprocess.CompletedProcess[str]:
+def run(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(CHECK), "--root", str(root), "--no-links"],
+        [sys.executable, str(CHECK), "--root", str(root), "--no-links", *args],
         capture_output=True,
         text=True,
         timeout=120,
     )
+
+
+def load_checker():
+    """The script as a module, so a rule that needs a real publisher can be pinned."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("check_docs_under_test", CHECK)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class DocChecker(unittest.TestCase):
@@ -158,6 +169,158 @@ class DocChecker(unittest.TestCase):
         result = run(self.root)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("prints '2', doc says 3", result.stdout)
+
+    # -- fences a scanner can miss ------------------------------------------
+    #
+    # Each of these is a shape GitHub renders and the first scanner did not
+    # read: the command was never replayed, never listed, never counted. A
+    # "0 failed" that skipped the fence is the failure mode these pin down.
+
+    def test_a_command_in_an_indented_fence_is_replayed(self) -> None:
+        self.write(
+            "1. Do this step.\n"
+            "\n"
+            "   ```bash\n"
+            "   python3 moodboard/moodfmt.py view --no-such-flag\n"
+            "   ```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("1 failed", result.stdout)
+
+    def test_a_command_in_a_tilde_fence_is_replayed(self) -> None:
+        self.write(
+            "~~~bash\n"
+            "python3 moodboard/moodfmt.py view --no-such-flag\n"
+            "~~~\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("1 failed", result.stdout)
+
+    def test_a_command_inside_a_longer_fence_is_replayed(self) -> None:
+        # A markdown example of markdown: the inner fence is what a reader copies.
+        self.write(
+            "````markdown\n"
+            "```bash\n"
+            "python3 moodboard/moodfmt.py view --no-such-flag\n"
+            "```\n"
+            "````\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("1 failed", result.stdout)
+
+    def test_a_failure_names_the_line_the_reader_would_open(self) -> None:
+        self.write(
+            "# Tutorial\n"
+            "\n"
+            "Some prose.\n"
+            "\n"
+            "```bash\n"
+            'python3 -c "import sys; sys.exit(2)"\n'
+            "```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("tutorial.md:6", result.stdout)
+
+    # -- lines that are not commands ---------------------------------------
+
+    def test_prose_with_a_slash_is_not_a_command(self) -> None:
+        # Real text from the studio example: a path-looking word in a sentence,
+        # and a spec grammar line. Neither may be read as shell.
+        self.write(
+            "```text\n"
+            "feat/headline-depth, before the fix (expect exit 4)   → 3 findings\n"
+            "mood/1 <board-id>                          # line 1, mandatory\n"
+            "```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("not labelled", result.stdout)
+
+    def test_transcript_output_is_not_replayed_as_shell(self) -> None:
+        # `what` is a real program on macOS (/usr/bin/what), so a transcript line
+        # reading "what it is doing." must not be run as a command.
+        self.write(
+            "```console\n"
+            "$ echo ok\n"
+            "ok\n"
+            "what it is doing.\n"
+            "$ echo $?\n"
+            "0\n"
+            "```\n"
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 failed", result.stdout)
+
+    # -- a skip must still prove the command parses ------------------------
+
+    def test_a_server_command_with_a_bad_flag_still_fails(self) -> None:
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        (scripts / "serve.py").write_text(
+            "import argparse\n"
+            "p = argparse.ArgumentParser()\n"
+            "p.add_argument('board')\n"
+            "p.parse_args()\n",
+            encoding="utf-8",
+        )
+        self.write("```bash\npython3 scripts/serve.py board.mood --no-such-flag\n```\n")
+        result = run(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("its own parser rejects the documented arguments", result.stdout)
+
+    # -- a selector that matches nothing is not a pass ---------------------
+
+    def test_a_selector_that_matches_nothing_is_an_error(self) -> None:
+        """`--doc quickstart.md` printed the same output as a correct page.
+
+        Re-scoring one row runs `--doc`; against a tree where the file had been
+        renamed — or one where it was never there — that printed `0 replayed …
+        0 failed` and exited 0. The selector is now a claim about the tree: no
+        match is a failure that names what the tree does have.
+        """
+        self.write("```bash\npython3 -c \"print(1)\"\n```\n")
+        selected = run(self.root, "--doc", "tutorial.md")
+        self.assertEqual(selected.returncode, 0, selected.stdout + selected.stderr)
+        self.assertIn("1 replayed", selected.stdout)
+
+        missing = run(self.root, "--doc", "quickstart.md")
+        self.assertEqual(missing.returncode, 1, missing.stdout + missing.stderr)
+        self.assertIn("no document matches --doc quickstart.md", missing.stdout)
+        self.assertIn("docs/tutorial.md", missing.stdout)
+
+    # -- a page that is never published has to say so ----------------------
+
+    def test_a_page_in_docs_that_is_never_published_has_to_say_so(self) -> None:
+        """The scan set is the publisher's plan, so a stray page was invisible.
+
+        A new `docs/*.md` that nobody added to the manifest is neither checked
+        nor published, and the gate printed `0 failed` for the same reason a
+        correct tree does. It may stay private, but the page has to say why.
+        """
+        src = self.root / "src"
+        (src / "docs").mkdir(parents=True)
+        (src / "docs" / "planned.md").write_text("# planned\n", encoding="utf-8")
+        (src / "docs" / "private.md").write_text("# internal notes\n", encoding="utf-8")
+        (src / "docs" / "quiet.md").write_text(
+            "# internal notes\n\n<!-- not published: machine-specific -->\n",
+            encoding="utf-8",
+        )
+        publisher = self.root / "publish_moodboard.py"
+        publisher.write_text(
+            f'SRC = "{src}"\nMANIFEST = [("docs/planned.md", "planned.md")]\n',
+            encoding="utf-8",
+        )
+        checker = load_checker()
+        self.assertEqual(
+            checker.unpublished_docs(src, [src / "docs" / "planned.md"], publisher=publisher),
+            ["docs/private.md"],
+            "only the page that does not say why should be reported",
+        )
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ on the board that ships in `examples/studio/boards/invitation.mood`. Seven rules
 in the profile, seven numbered lines here. If the two counts ever disagree, one
 of them is wrong and the test suite says which.
 
-```
+```text
 Checklist — examples/studio/boards/invitation.mood
 Rules — examples/studio/design/brand.moodprofile (7 in all)
 
@@ -35,7 +35,7 @@ Nothing to fix. The board says what it means.
 
 ## The same rules on a board that fails
 
-```
+```text
 [ ] 1. every card and group has words
        (a ref without words is a picture)
        → r2: r2 has no note — a ref without words is a picture

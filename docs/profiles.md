@@ -68,7 +68,7 @@ The other end is not "more creative freedom", it is **more constraints and more
 witnesses**. A profile encodes what is not negotiable; a gate makes ignoring it
 impossible.
 
-```
+```text
 # sketch of the shape, not anyone's real system
 [tokens]   font, radius scale, accent budget, contrast minimums
 [forbid]   named looks with a reason ("purple-gradient — the 2021 tell")

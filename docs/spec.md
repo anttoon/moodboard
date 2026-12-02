@@ -96,7 +96,7 @@ is where it is decided.
 
 ### 5.2 Grammar
 
-```
+```text
 mood/1 <board-id>                          # line 1, mandatory, version-locked
 
 [meta]                                     # sections in this fixed order
@@ -174,7 +174,7 @@ Rules the validator enforces:
 
 Errors are `<path>: line <n>: message` with the offending token quoted, e.g.
 
-```
+```text
 examples/home-automation.mood: line 29: text refs take '-' as target and the sentence as their note, got 'by=human'
 ```
 
@@ -263,7 +263,7 @@ Two selectors, both permille of the image:
 
 The note carries the instruction, the selector carries the address:
 
-```
+```text
 a1 r1 box 180,240,120,180 "this one, but blue — keep the rim, cool the light"
 ```
 

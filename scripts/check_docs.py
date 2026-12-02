@@ -55,12 +55,13 @@ import importlib.util
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-FENCE_RE = re.compile(r"^```([a-zA-Z0-9_-]*)\s*$")
+FENCE_OPEN_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})([A-Za-z0-9_+.-]*)[ \t]*$")
 EXIT_RE = re.compile(r"`?#{0,1}\s*exit(?:s|ed)?\s*=?\s*(?:code\s+)?(\d+)\b|\$\?\s*#?\s*(\d+)", re.IGNORECASE)
 USAGE_LINE_RE = re.compile(r"^\s*(?:\[|usage:|options:|positional arguments:)")
 BRACE_RE = re.compile(r"\{[a-z,]+}")
@@ -105,43 +106,98 @@ SKIP_TOKENS = {
 
 
 def fences(text: str) -> list[tuple[int, str, list[str]]]:
-    """(start line, language, lines) for each fenced block."""
+    """(start line, language, lines) for each fenced block.
+
+    GitHub's rules, because a reader copies what GitHub renders: a fence may be
+    indented up to three spaces (which is how fences inside list items are
+    written), may use `~~~`, and may use more than three backticks so that a
+    shorter fence can sit inside it. A checker that only sees column-zero triple
+    backticks does not see those blocks at all, and a command inside them is
+    never replayed, never listed, and never counted.
+    """
     out: list[tuple[int, str, list[str]]] = []
+    char = ""
+    width = 0
     lang = ""
     block: list[str] | None = None
     start = 0
     for number, line in enumerate(text.splitlines(), 1):
-        match = FENCE_RE.match(line)
-        if match:
-            if block is None:
-                lang, block, start = match.group(1) or "", [], number + 1
-            else:
-                out.append((start, lang, block))
-                block = None
+        match = FENCE_OPEN_RE.match(line)
+        if block is None:
+            if match:
+                char, width = match.group(2)[0], len(match.group(2))
+                lang, block, start = match.group(3) or "", [], number + 1
             continue
-        if block is not None:
-            block.append(line)
+        if (match and match.group(2)[0] == char and len(match.group(2)) >= width
+                and not match.group(3)):
+            out.append((start, lang.lower(), block))
+            block = None
+            continue
+        block.append(line)
     return out
 
 
-def body_lines(lang: str, block: list[str]) -> list[str]:
-    """The block as typed, with console prompts removed.
+def is_transcript(lang: str, block: list[str]) -> bool:
+    """A fence that shows what a command printed, not a shell script."""
+    return lang == "console" or (lang in EXEC_LANGS and any(line.startswith("$ ") for line in block))
 
-    A `console` fence mixes prompts with output: only a line that starts with
-    `$ ` begins a command, and the lines after it are what the command printed.
-    A console fence with no prompts at all is treated as a shell block, because
-    an author who writes one command per line means those lines to be commands.
+
+def is_comment(line: str) -> bool:
+    return line.strip().startswith("#")
+
+
+def command_lines(lang: str, block: list[str]) -> list[tuple[int, str]]:
+    """(index, text) of the lines in an executed fence that run.
+
+    A fence with `$ ` prompts is a transcript whatever language it declares: the
+    prompts are the author saying "this is what I typed and what came back", and
+    running the printed output as shell would report `command not found` for
+    every line of a table.
+
+    Without prompts the fence is shell, and every non-blank, non-comment line is
+    a command — an unknown first word is a command that may fail, not output to
+    be skipped.
     """
-    if lang != "console":
+    prompted = any(line.startswith("$ ") for line in block)
+    if lang == "console" or (prompted and lang in EXEC_LANGS):
+        out: list[tuple[int, str]] = []
+        for index, line in enumerate(block):
+            if line.startswith("$ "):
+                out.append((index, line[2:]))
+            elif line.strip() and not is_comment(line) and looks_like_command(line):
+                # An unprompted line that is unmistakably a command: a reader
+                # pasting the block would type it, so it is checked, not skipped.
+                out.append((index, line))
+        return out
+    return [(i, line) for i, line in enumerate(block) if line.strip() and not is_comment(line)]
+
+
+def body_lines(lang: str, block: list[str]) -> list[str]:
+    """The block as typed, with console prompts removed and output marked.
+
+    Output lines become `# output: …` so that the shell never runs them.
+    """
+    prompted = any(line.startswith("$ ") for line in block)
+    if lang != "console" and not (prompted and lang in EXEC_LANGS):
         return block
-    if not any(line.startswith("$ ") for line in block):
+    if not prompted:
         return block
-    return [line[2:] if line.startswith("$ ") else "# output: " + line for line in block]
+    out: list[str] = []
+    for index, line in enumerate(block):
+        if line.startswith("$ "):
+            out.append(line[2:])
+        elif index > 0 and block[index - 1].rstrip().endswith("\\"):
+            # A continuation of the command above it, not output: marking it
+            # would pass the marker to the program as an argument.
+            out.append(line)
+        else:
+            out.append("# output: " + line)
+    return out
 
 
 def first_word(line: str) -> str:
     stripped = line.strip().lstrip("$ ").strip()
-    if not stripped or stripped.startswith(("#", "|", ">")):
+    if not stripped or stripped[0] in "#|>[]()→-+*•":
         return ""
     # `FOO=bar python3 …` is a command, not an assignment. Strip the environment
     # prefix and judge what actually runs.
@@ -150,33 +206,57 @@ def first_word(line: str) -> str:
     return stripped.split()[0]
 
 
-def looks_like_command(line: str) -> bool:
+def looks_like_command(line: str, strict: bool = True) -> bool:
+    """Whether a line is a command rather than prose or printed output.
+
+    `strict` is for a line that was not typed at a prompt: then a bare PATH word
+    is not enough — macOS ships `/usr/bin/what`, and prose like "what it is doing."
+    would be replayed as shell. A command there needs a flag, a script, a path, or
+    a word from the list. Unstrict asks only "could this be a command?", which is
+    how a line in a shell fence that nobody classified gets run rather than
+    silently skipped.
+    """
     word = first_word(line)
     if not word:
         return False
     if word in CMD_WORDS:
         return True
-    return word.endswith(".py") or word.endswith(".sh")
+    # A script, or a path to one: `examples/studio/replay.sh --keep`,
+    # `./moodfmt`, `python3 x.py` (the word). A slash elsewhere in the sentence
+    # ("feat/headline-depth, before the fix") is prose, not a program.
+    if word.endswith((".py", ".sh")) or word.startswith(("./", "../", "/", "~/")):
+        return True
+    flags = bool(re.search(r"(?:^|\s)--?[A-Za-z]", line))
+    if flags and word.islower() and word.isascii():
+        return True
+    try:
+        resolves = shutil.which(word) is not None
+    except OSError:
+        return False
+    return resolves and not strict
 
 
 def commands(lang: str, block: list[str]) -> list[tuple[int, str, int, str | None]]:
     """Commands in one fence: (line offset, text, end offset, label).
 
-    Commands are joined across `\\` continuations and heredocs. A label is the
+    Commands are joined across `\\\\` continuations and heredocs. A label is the
     author's own `not replayed: …`, inline on the command or on the line above.
+
+    In an executed fence the lines to run come from `command_lines`, so a word
+    nobody listed is still run; in a fence that is not executed they come from
+    `looks_like_command`, which only decides what must be labelled.
     """
     lines = body_lines(lang, block)
+    if lang in EXEC_LANGS:
+        starts = [index for index, _ in command_lines(lang, block)]
+    else:
+        starts = [index for index, line in enumerate(block) if looks_like_command(line)]
     result: list[tuple[int, str, int, str | None]] = []
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        if not looks_like_command(line):
-            index += 1
-            continue
-        start = index
-        while start > 0 and lines[start - 1].rstrip().endswith("\\"):
-            start -= 1
-        parts = [lines[start].strip().lstrip("$ ")]
+    consumed = -1
+    for start in starts:
+        if start <= consumed:
+            continue  # part of the command above it
+        parts = [block[start].strip().lstrip("$ ")]
         cursor = start
         while parts[-1].endswith("\\") and cursor + 1 < len(lines):
             parts[-1] = parts[-1][:-1].rstrip()
@@ -204,9 +284,9 @@ def commands(lang: str, block: list[str]) -> list[tuple[int, str, int, str | Non
             above = LABEL_RE.search(lines[start - 1])
             if above and lines[start - 1].strip().startswith("#"):
                 label = above.group(1).strip()
-        index = cursor + 1
+        consumed = cursor
         if parts:
-            result.append((start + 1, cmd, index, label))
+            result.append((start + 1, cmd, cursor + 1, label))
     return result
 
 
@@ -236,13 +316,17 @@ def prose_exit(block: list[str], at: int, upto: int) -> int | None:
     return None
 
 
-def expectation(lines: list[str], cmds: list[tuple[int, str, int, str | None]], index: int) -> int | None:
+def expectation(block: list[str], cmds: list[tuple[int, str, int, str | None]], index: int) -> int | None:
     """What the doc says this command should exit with.
 
     Two spellings are in use: `# exit 4` / `exit=4` on the lines that follow, and
     the terminal idiom where the next command is `echo $?` and the number it
     printed sits on the line after it. Both are the author's promise, so both are
     read here.
+
+    Reads the raw fence, never the shell script built from it: that script marks
+    output lines `# output: …`, and `echo $?` then `2` is a promise about the raw
+    `2`, not about the marker.
     """
     offset, cmd, end, _label = cmds[index]
     # `# exit 4` at the end of the command itself, which is how a multi-line
@@ -256,13 +340,13 @@ def expectation(lines: list[str], cmds: list[tuple[int, str, int, str | None]], 
         inline_echo = re.search(r"#\s*(\d+)\b", nxt[1])
         if inline_echo:
             return int(inline_echo.group(1))
-        after = cmds[index + 2][0] - 1 if index + 2 < len(cmds) else len(lines)
-        for line in lines[nxt[2] : after]:
+        after = cmds[index + 2][0] - 1 if index + 2 < len(cmds) else len(block)
+        for line in block[nxt[2] : after]:
             match = NUMBER_LINE_RE.match(line) or EXIT_RE.search(line)
             if match:
                 return int(match.group(1) or match.group(2))
-        return prose_exit(lines, end, nxt[0] - 1)
-    return prose_exit(lines, end, (nxt[0] - 1) if nxt else len(lines))
+        return prose_exit(block, end, nxt[0] - 1)
+    return prose_exit(block, end, (nxt[0] - 1) if nxt else len(block))
 
 
 def creates(cmd: str) -> set[str]:
@@ -323,6 +407,42 @@ def skip_reason(cmd: str) -> str | None:
     return None
 
 
+def server_probe(cmd: str, cwd: Path, env: dict[str, str]) -> str | None:
+    """Why a command that needs a server does not even parse, or None.
+
+    "Needs a running server" was a substring match, so `serve.py board.mood
+    --typo` was excused without ever being run — an argument error that exits in
+    milliseconds, hidden by the skip that exists for a process that blocks.
+
+    Asking the parser with `-h` looked like the answer and was not: `argparse`
+    acts on the help flag before it reports the arguments it did not recognise,
+    so `serve.py board.mood --typo -h` prints help and exits 0. The documented
+    command is run instead, for a few seconds, in its own process group: a
+    server that starts is killed and excused, a parser that rejects its
+    arguments is not.
+    """
+    proc = subprocess.Popen(
+        ["bash", "-c", cmd], cwd=cwd, env=env, text=True, start_new_session=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    try:
+        out, _ = proc.communicate(timeout=6)
+    except subprocess.TimeoutExpired:
+        out = ""
+    finally:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except OSError:
+            pass
+        proc.communicate()
+    out = out or ""
+    for needle in ("unrecognized arguments", "invalid choice", "error: argument"):
+        if needle in out:
+            last = out.strip().splitlines()[-1] if out.strip() else ""
+            return f"its own parser rejects the documented arguments: {last.strip()[:160]}"
+    return None
+
+
 def sandbox(root: Path) -> tempfile.TemporaryDirectory[str]:
     """A throwaway copy of the tree a doc is written against.
 
@@ -376,12 +496,15 @@ def check_links(root: Path, docs: list[Path]) -> list[str]:
     return problems
 
 
-def unmarked_commands(doc: str, lang: str, block: list[str]) -> tuple[list[str], list[str]]:
+def unmarked_commands(doc: str, lang: str, block: list[str],
+                      start: int) -> tuple[list[str], list[str]]:
     """Command-looking lines in a fence that is not executed at all.
 
     A fence nobody runs is where a broken command hides, so a command in one must
     carry the author's own reason: `# not replayed: …`. Labelled lines are printed
-    under *not run*; an unlabelled one is a failure.
+    under *not run*; an unlabelled one is a failure. `start` is the document line
+    of the fence's first content line, so a finding points at the line a reader
+    would open.
     """
     problems: list[str] = []
     labelled: list[str] = []
@@ -393,25 +516,25 @@ def unmarked_commands(doc: str, lang: str, block: list[str]) -> tuple[list[str],
         above = block[index - 1] if index else ""
         inline = LABEL_RE.search(line)
         if inline:
-            labelled.append(f"{doc}:{index + 1}  ({inline.group(1).strip()})")
+            labelled.append(f"{doc}:{start + index}  ({inline.group(1).strip()})")
             continue
         match = LABEL_RE.search(above)
         if match and above.strip().startswith("#"):
-            labelled.append(f"{doc}:{index + 1}  ({match.group(1).strip()})")
+            labelled.append(f"{doc}:{start + index}  ({match.group(1).strip()})")
             continue
-        problems.append(f"{doc}:{index + 1}  command in a ```{lang or 'plain'} fence, not labelled")
+        problems.append(f"{doc}:{start + index}  command in a ```{lang or 'plain'} fence, not labelled")
     return problems, labelled
 
 
 def moodboard_docs(root: Path) -> list[Path]:
-    """The documents this checker is responsible for, in either layout.
+    """Every document a reader of this tree can open, in either layout.
 
-    In the source repository the moodboard docs sit beside unrelated ones, so a
-    `docs/*.md` glob would replay Hermes notes against a board format. The set is
-    the one the publisher ships: `docs/moodboard-X.md` renamed to `docs/X.md`,
-    plus the moodboard README. In the published mirror the publisher is absent and
-    every doc in `docs/` is a moodboard doc, which is the same set under its
-    published names.
+    The set is the markdown the publisher ships — including a review packet under
+    `docs/review/` and an example's README, which are outside `docs/*.md` and were
+    previously invisible to this checker. In the source repository that set is
+    read from the publisher's own plan; anywhere else (the published mirror, a
+    fixture tree) it is every `.md` in the tree, because that is what a reader can
+    open and copy from.
     """
     publisher = Path(__file__).resolve().parent / "publish_moodboard.py"
     if publisher.is_file():
@@ -421,18 +544,53 @@ def moodboard_docs(root: Path) -> list[Path]:
             try:
                 spec.loader.exec_module(module)
                 if Path(module.SRC).resolve() != root.resolve():
-                    # A different tree (a fixture root): the publisher's list is
-                    # about the repository it lives in, not about this one.
+                    # A different tree (the published mirror or a fixture): the
+                    # publisher's list is about the repository it lives in.
                     raise RuntimeError("different tree")
-                docs = [root / "docs" / name for name in module._DOCS]
-                docs.append(root / "moodboard" / "README.md")
-                return [d for d in docs if d.is_file()]
+                writes, _problems = module.plan(root.parent / "moodboard")
+                docs = [source for source, _target, _text in writes if source.suffix == ".md"]
+                if docs:
+                    return sorted(set(docs))
             except Exception:  # a broken publisher must not break the doc gate
                 pass
-    docs = sorted(root.glob("docs/*.md"))
-    if (root / "README.md").is_file():
-        docs.append(root / "README.md")
-    return docs
+    skip = {".git", "__pycache__", "node_modules", ".venv", "venv"}
+    return sorted(
+        path for path in root.rglob("*.md")
+        if path.is_file() and not skip.intersection(path.parts)
+    )
+
+
+def unpublished_docs(root: Path, planned: list[Path], publisher: Path | None = None) -> list[str]:
+    """`docs/*.md` a reader will never see, and nothing in the file says so.
+
+    The scan set is the publisher's plan, so a doc that is *added* to `docs/` but
+    not to the manifest is not scanned and not published — invisible to this gate
+    and to the reader, with `0 failed` either way. A page may be private, but it
+    has to say so on the page: `<!-- not published: why -->`.
+    """
+    publisher = publisher or Path(__file__).resolve().parent / "publish_moodboard.py"
+    if not publisher.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("_publish_for_cover", publisher)
+    if not (spec and spec.loader):
+        return []
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception:  # a broken publisher must not break the doc gate
+        return []
+    if Path(module.SRC).resolve() != root.resolve():
+        return []
+    planned_paths = {doc.resolve() for doc in planned}
+    marker = re.compile(r"<!--\s*not published:", re.IGNORECASE)
+    missing: list[str] = []
+    for path in sorted((root / "docs").glob("*.md")):
+        if path.resolve() in planned_paths:
+            continue
+        head = path.read_text(encoding="utf-8", errors="replace")[:600]
+        if not marker.search(head):
+            missing.append(str(path.relative_to(root)))
+    return missing
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -451,6 +609,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.doc:
         wanted = {Path(d).name for d in args.doc}
         docs = [d for d in docs if d.name in wanted]
+        # A selector that matches nothing used to print `0 replayed … 0 failed`
+        # and exit 0, which is the same output as a page that is entirely
+        # correct. `--doc quickstart.md` — the re-score recipe — would have
+        # passed against a tree with no quickstart, and against a renamed file.
+        if not docs:
+            names = ", ".join(sorted(str(d.relative_to(root)) for d in moodboard_docs(root))) or "none"
+            print(f"no document matches --doc {', '.join(args.doc)}; this tree has: {names}")
+            return 1
 
     # A doc command is run for its exit code, not with the reader's secrets. The
     # cwd and HOME are the temporary directory; PATH is kept so `python3` is the
@@ -473,7 +639,7 @@ def main(argv: list[str] | None = None) -> int:
                 for _, cmd, _, _ in commands(lang, block):
                     created |= creates(cmd)
         for start, lang, block in blocks:
-            problems, labelled = unmarked_commands(str(doc.relative_to(root)), lang, block)
+            problems, labelled = unmarked_commands(str(doc.relative_to(root)), lang, block, start)
             for line in problems:
                 failed += 1
                 failures.append(line + "  (add `not replayed: <why>` above it)")
@@ -501,9 +667,22 @@ def main(argv: list[str] | None = None) -> int:
                 if not cmds:
                     continue
                 plans: list[tuple[int, str, int, str, str | None]] = []
+                transcript = is_transcript(lang, block)
                 for offset, cmd, end, label in cmds:
-                    where = f"{doc.relative_to(root)}:{start + offset}"
+                    where = f"{doc.relative_to(root)}:{start + offset - 1}"
                     reason = label or skip_reason(cmd)
+                    if (reason is None and not transcript
+                            and not looks_like_command(cmd.splitlines()[0], strict=False)):
+                        word = first_word(cmd.splitlines()[0])
+                        reason = (f"output in a shell fence ({word!r} is not a command on this"
+                                  f" machine)")
+                    if reason == "needs a running server" and label is None:
+                        trouble = server_probe(cmd, Path(tmp), env)
+                        if trouble:
+                            failed += 1
+                            failures.append(f"{where}  {trouble}\n    {cmd.splitlines()[0]}")
+                            print(f"  FAIL  {where}  {trouble}")
+                            continue
                     if reason is None:
                         absent = missing_input(cmd, Path(tmp), created)
                         if absent:
@@ -569,14 +748,14 @@ def main(argv: list[str] | None = None) -> int:
                         continue
                     ran += 1
                     code = codes[index]
-                    expected = expectation(lines, cmds, index)
+                    expected = expectation(block, cmds, index)
                     tail = texts.get(index, "").strip().splitlines()[-2:]
                     if ECHO_STATUS_RE.match(cmd):
                         # A bare `echo $?` only prints. What matters is that the
                         # number it prints is the one the block documented for the
                         # command above it, and that printing it cannot fail.
                         previous = index - 1
-                        previous_expected = expectation(lines, cmds, previous) if index else None
+                        previous_expected = expectation(block, cmds, previous) if index else None
                         printed = texts.get(index, "").strip()
                         if previous in skipped_indexes:
                             previous_expected = None
@@ -610,6 +789,15 @@ def main(argv: list[str] | None = None) -> int:
                             print(f"        | {line}")
                     elif args.verbose:
                         print(f"  ok    {where}  exit {code}")
+
+    if not args.doc:
+        for name in unpublished_docs(root, moodboard_docs(root)):
+            failed += 1
+            failures.append(
+                f"{name}  is in docs/ but not in the publisher's plan, and the page does not say so\n"
+                f"    add it to publish_moodboard.MANIFEST, or mark it `<!-- not published: why -->`"
+            )
+            print(f"  FAIL  {name}  not published; the page does not say why")
 
     print()
     print(f"{ran} replayed, {skipped} not run, {failed} failed, in {len(docs)} doc(s)")

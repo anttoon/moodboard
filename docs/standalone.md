@@ -16,7 +16,7 @@ python3 moodboard/moodreview.py checklist board.mood --profile brand.moodprofile
 
 What comes back is the profile, said out loud:
 
-```
+```text
 Checklist — board.mood
 Rules — brand.moodprofile (7 in all)
 

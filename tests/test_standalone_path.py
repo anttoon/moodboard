@@ -8,6 +8,7 @@ directory that is not a repository at all.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -120,7 +121,9 @@ class GeneratedDocs(unittest.TestCase):
             ]
         )
         page = doc_path("moodboard-checklist.md").read_text()
-        blocks = [b.strip("\n") for b in page.split("```")]
+        # An opener may carry a language (`text`), so what follows the fence is the
+        # info string on its own line; drop it before comparing with the output.
+        blocks = [re.sub(r"\A[A-Za-z0-9_+.-]*\n", "", b.strip("\n")) for b in page.split("```")]
         published = [b for b in blocks if b.startswith("Checklist — ")]
         self.assertEqual(len(published), 1, "the page should carry exactly one generated block")
         self.assertEqual(published[0], proc.stdout.strip("\n"), "regenerate docs/checklist.md")
