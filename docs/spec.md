@@ -329,7 +329,9 @@ board — `python3 moodboard/moodview.py board.mood -o board.html`. It imports
 `moodfmt` (there is exactly one parser), serialises the parsed board into the
 page, inlines local images as `data:` URIs so the file travels alone
 (`--no-inline` keeps paths), and prints missing assets to stderr instead of
-faking them. Stdlib only, no build step, no network. It renders in three modes —
+faking them. An image above 4 MiB is not inlined: the card renders as missing and
+the renderer says so on stderr, naming the file, its size and the cap. Stdlib
+only, no build step, no network. It renders in three modes —
 `static`, `interactive`, `edit` — from one markup path, and editing is owned by a
 host bridge (`serve.py`) rather than by the renderer; both are specified in
 §15. Verified in a real browser against the example board (9 refs, 4 annotations,
@@ -527,7 +529,7 @@ exists because the failure is silent otherwise:
 | `static` | script/iframe/link/object, or any `href`/`srcset` | the git preview and the app sanitiser strip these |
 | `no-network` | `href="http`, `src="http`, `url(http`, `@import` | a board must open on a plane |
 | `css` | the stylesheet contains `<` | a sanitiser drops the whole `<style>`, leaving a blank page |
-| `inline` | an image is not a `data:` URI | the file must travel alone |
+| `inline` | a board's image ref has no picture in the static render — not a `data:` URI, or too large to inline (4 MiB) | the page shows a missing card where the picture was; for a whole release the gate called exactly that `ok` |
 | `payload` | not exactly one well-formed `mood-data` block, or refs missing from markup | the editor and any agent read that block |
 | `modes` | interactive lacks its camera, or edit lacks its toolbar | a mode that silently degrades is worse than a missing one |
 | `a11y` | a toolbar button has no accessible name, or the edit build lacks `prefers-reduced-motion`, `:focus-visible`, the dialog's `inert` + focus trap, or its `aria-live` region | the editor is where people type; a control a screen reader cannot name, or a dialog that does not take focus, is a room with no door |

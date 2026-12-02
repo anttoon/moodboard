@@ -100,6 +100,49 @@ class CheckGate(Fixture):
         self.assertEqual(lenient.exit_code(), 0)
         self.assertNotIn("media", [c["check"] for c in lenient.failed])
 
+    def test_a_picture_too_big_to_inline_fails_the_gate(self) -> None:
+        # The trial's sharpest finding: a 7.7 MB photo rendered as a grey
+        # `missing` card while `inline`, `media` and `media-readable` all said
+        # ok. Keeping a page small is a legitimate choice; reporting perfect
+        # health on it is not. A file that is on disk and still absent from the
+        # render fails `inline`, and --lenient (for media that has not arrived)
+        # does not excuse it.
+        big = self.tmp / "media" / "rim-light.svg"
+        big.write_bytes(big.read_bytes() + b" " * (4 * 1024 * 1024))
+        self.assertGreater(big.stat().st_size, 4 * 1024 * 1024)
+
+        default = checkmod.check(self.board)
+        self.assertIn("inline", [c["check"] for c in default.failed])
+        self.assertEqual(default.exit_code(), 3)
+
+        lenient = checkmod.check(self.board, lenient=True)
+        self.assertIn("inline", [c["check"] for c in lenient.failed])
+        self.assertEqual(lenient.exit_code(), 3)
+
+        # The same fact has to be visible before the gate runs: the payload says
+        # why the picture is absent, and the render says it on stderr.
+        payload = moodview.build_payload(moodfmt.load(self.board), self.board, True)
+        ref = next(r for r in payload["refs"] if r["id"] == "r1")
+        self.assertTrue(ref["missing"])
+        self.assertIn("4 MiB inline cap", ref["why"] or "")
+
+        out = self.tmp / "out.html"
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(MOODBOARD / "moodview.py"),
+                str(self.board),
+                "--mode",
+                "static",
+                "-o",
+                str(out),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("above the 4 MiB inline cap", run.stderr)
+
     def test_a_sentence_the_frame_would_clip_fails_the_gate(self) -> None:
         # The use-trial's sharpest complaint: notes overran their cards and the
         # gate still said ok. A card on a wide sheet with a sentence that cannot

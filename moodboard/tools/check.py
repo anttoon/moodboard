@@ -27,8 +27,11 @@ Checks, and why each one exists:
                    preview, print and any text pipeline.
 ``css``            the stylesheet contains no ``<`` (a sanitiser drops the whole
                    element on one, leaving an unstyled page).
-``inline``         every image is a ``data:`` URI when inline rendering is on,
-                   and no remote URL is fetched by the page at all.
+``inline``         every image ref the board declares has a picture in the
+                   static render: a ``data:`` URI, not a card standing in for a
+                   file the renderer could not inline. A page with no ``<img>``
+                   at all does not satisfy it (``--lenient`` forgives only media
+                   that is not on disk yet).
 ``payload``        the embedded JSON is one well-formed ``mood-data`` block whose
                    ref/annot ids match the markup exactly.
 ``modes``          interactive and edit modes render, and each adds exactly the
@@ -328,9 +331,34 @@ def check(
     else:
         report.add("css", "<" not in style.group(1), "" if "<" not in style.group(1) else "stylesheet contains '<'")
 
+    # "Every <img> that exists carries a data: URI" is satisfied by a page with
+    # no <img> at all. The renderer drops a picture it cannot inline — over the
+    # cap, unreadable — and marks the ref `missing`; the page then looks fine to
+    # the old test. So the check asks the other question: does every image ref
+    # the board declares appear in the static render as a picture?
     srcs = re.findall(r'<img[^>]+src="([^"]*)"', static)
     bad_src = [s for s in srcs if not s.startswith("data:image/")]
-    report.add("inline", not bad_src, "" if not bad_src else f"{len(bad_src)} image(s) not inlined")
+    img_targets = {r.id: r.target for r in board.refs if r.kind == "img"}
+    blank = sorted(set(img_targets) & _tag_ids(static, "missing"))
+    # --lenient exists for a board whose media has not arrived yet; a file that
+    # *is* on disk and still has no picture is never excused, lenient or not.
+    blamed = [
+        i
+        for i in blank
+        if not lenient
+        or strict
+        or (path.parent / img_targets[i]).is_file()
+    ]
+    inline_ok = not bad_src and not blamed
+    inline_msg = ""
+    if bad_src:
+        inline_msg = f"{len(bad_src)} image(s) not inlined"
+    elif blamed:
+        inline_msg = (
+            f"{len(blamed)} of {len(img_targets)} image ref(s) have no picture in the "
+            f"static render: {', '.join(blamed)}"
+        )
+    report.add("inline", inline_ok, inline_msg)
 
     payloads = re.findall(r'<script type="application/json" id="mood-data">(.*?)</script>', interactive, re.S)
     if len(payloads) != 1:

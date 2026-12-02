@@ -4,6 +4,57 @@ Two things live here: what changed, and — more useful — what is actually tru
 today. Nothing moves into **exists** without a command in this repository that
 runs and a test that would fail if it stopped.
 
+## v1.6 — the missing picture is now a failure
+
+The second use-trial (a two-person studio laying out a doser) spent fourteen
+minutes on one symptom: `moodview.py --mode static` wrote its 35 KB page, exited
+0, said nothing on stderr, and produced a page with zero `data:image` URIs and one
+card reading "missing" where the only photograph on the board belonged. Run the
+gate on that board and all sixteen checks passed, including `inline`, `media` and
+`media-readable`, exit 0.
+
+The cause was in the renderer, and so was the gate's blindness. `moodview.py`
+declines to inline a picture above 4 MiB — a reasonable ceiling, since a 14 MB
+master would make every render of the board carry 14 MB — but it declined
+silently. `check.py`'s `inline` check then asked the wrong question: whether every
+`<img>` already on the page had a `data:` source. A page built with no `<img>` at
+all satisfies that trivially. So a picture the renderer dropped produced no
+`<img>`, no failing src, and a clean bill of health on the exact failure that
+mattered.
+
+Reproduced before fixing: a board with one 14,526,696-byte PNG rendered to a
+29,350-byte page, stderr empty, sixteen `ok`s. After the fix, the same board
+renders to 29,392 bytes and prints one line —
+`warning: media r1 photo.png is 13.9 MiB, above the 4 MiB inline cap — the page
+shows a missing card where the picture belongs` — and the gate fails `inline`
+with exit 3: `1 of 1 image ref(s) have no picture in the static render: r1`. A
+1×1 pixel board, and the three example boards, still pass with exit 0, so the
+check is asking a real question rather than failing on principle.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| A picture too large to inline fails the gate by name, in default and `--lenient` mode both | `tests/test_moodboard_tooling.py`, class `CheckGate`: `test_a_picture_too_big_to_inline_fails_the_gate` |
+| The renderer says what it dropped: stderr names the ref, the file, the size and the cap | same test — runs `moodview.py` as a subprocess and matches the warning, so the message is proven by the CLI, not by an assertion about a string |
+| `inline` asks whether each image ref has a picture in the static render, not whether existing `<img>` tags are inlined | same class; `python3 moodboard/tools/check.py <board>` on a board with a 14 MiB image: `FAIL inline 1 of 1 image ref(s) have no picture in the static render: r1`, exit 3 |
+| `--lenient` still forgives media that has not arrived on disk, and never a file that is there and still does not render | class `CheckGate`: `test_missing_media_fails_unless_lenient` (exit 0) and the new test (exit 3 with `--lenient`) |
+| The spec's gate table says what `inline` now measures, and §9 names the 4 MiB ceiling | `docs/spec.md` §15.1 `inline` row, §9 renderer paragraph |
+
+### not yet
+
+- Nothing is downscaled. The fix makes the loss loud, not impossible: a
+  photographer's 14 MB master still renders as a missing card, and the only
+  remedy is still to make a smaller copy by hand. The 4 MiB number is a policy,
+  not a measurement — 3.0 MB inlines and 4.9 MB does not, and nothing between
+  those two points is pinned by a test.
+- The `inline` check reads markup, not pixels: it knows a picture is absent from
+  the page, not whether the layout around the hole still reads.
+- An `annot` command that fails midway can leave a line in the board that still
+  parses, and the gate reports `all checks passed` with zero annotations. The
+  second trial hit this too; annotation loss is invisible for the same structural
+  reason picture loss was.
+
 ## v1.1 — lenses: opinions outside the gate
 
 The gate is a fact about the file; taste is not. Lenses hold the taste, are dated,

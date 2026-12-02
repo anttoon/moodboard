@@ -62,10 +62,21 @@ _PAD_TOP = 30
 _PAD_BOTTOM = 46
 
 
+# A ceiling on what one page may carry, so a 40 MB post-production master does
+# not turn every render into a slow copy. It is deliberately smaller than most
+# photographs: when a file crosses it the picture is absent from the page, and
+# a page whose only photograph is a grey card is not a page — so the cap is
+# named in the payload, on stderr, and in the `inline` gate check rather than
+# applied in silence (a conspiracy of silence is how a 7.7 MB photo rendered as
+# "missing" while every check reported ok).
+_INLINE_CAP = 4 * 1024 * 1024
+
+
 def _data_uri(path: Path) -> str | None:
+    """The file as a ``data:`` URI, or None — callers must say why (see `_why_no_picture`)."""
     if not path.is_file():
         return None
-    if path.stat().st_size > 4 * 1024 * 1024:
+    if path.stat().st_size > _INLINE_CAP:
         return None
     mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     if mime == "image/svg+xml":
@@ -76,6 +87,19 @@ def _data_uri(path: Path) -> str | None:
         return "data:image/svg+xml;charset=utf-8," + quote(text, safe="")
     blob = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:{mime};base64,{blob}"
+
+
+def _why_no_picture(path: Path) -> str:
+    """Why a file produced no ``data:`` URI — said out loud, never assumed."""
+    if not path.is_file():
+        return "the file is not on disk"
+    size = path.stat().st_size
+    if size > _INLINE_CAP:
+        return (
+            f"{size / (1024 * 1024):.1f} MiB is above the "
+            f"{_INLINE_CAP // (1024 * 1024)} MiB inline cap"
+        )
+    return "the bytes could not be read as an image"
 
 
 def build_payload(board: moodfmt.Board, board_path: Path | str, inline: bool) -> dict:
@@ -90,6 +114,7 @@ def build_payload(board: moodfmt.Board, board_path: Path | str, inline: bool) ->
         src = ref.target
         resolved = src
         missing = False
+        why = None
         if ref.kind == "img" and not src.startswith(("http://", "https://", "data:")):
             disk = (base / src).resolve()
             if inline:
@@ -98,6 +123,7 @@ def build_payload(board: moodfmt.Board, board_path: Path | str, inline: bool) ->
                     resolved = uri
                 else:
                     missing = True
+                    why = _why_no_picture(disk)
             else:
                 # Relative path from the board file, so the HTML can sit beside it.
                 resolved = str(Path("media") / disk.name) if disk.exists() else src
@@ -112,6 +138,7 @@ def build_payload(board: moodfmt.Board, board_path: Path | str, inline: bool) ->
                 "src": resolved,
                 "raw": src,
                 "missing": missing,
+                "why": why,
                 "note": ref.note,
                 "by": ref.by,
                 "prio": ref.prio,
@@ -1246,7 +1273,17 @@ def _ref_markup(ref: dict, geom: _Geom, above: bool = False, tab: bool = False, 
         style = f"background:{_esc(ref['raw'])};" + style
 
     tip = " · ".join(
-        [p for p in (ref["id"], ref["by"], tags, f"prio {ref['prio']}" if ref["prio"] else "") if p]
+        [
+            p
+            for p in (
+                ref["id"],
+                ref["by"],
+                tags,
+                f"prio {ref['prio']}" if ref["prio"] else "",
+                ref.get("why") or "",
+            )
+            if p
+        ]
     )
     tip_attr = f' title="{_esc(tip)}"' if tip else ""
 
@@ -1702,12 +1739,32 @@ def main(argv: list[str] | None = None) -> int:
         and not r.target.startswith(("http://", "https://", "data:"))
         and not (path.parent / r.target).is_file()
     ]
+    too_big = (
+        [
+            r
+            for r in board.refs
+            if r.kind == "img"
+            and not r.target.startswith(("http://", "https://", "data:"))
+            and (path.parent / r.target).is_file()
+            and (path.parent / r.target).stat().st_size > _INLINE_CAP
+        ]
+        if not args.no_inline  # with --no-inline the page points at the file, and it shows
+        else []
+    )
     print(
         f"wrote {out} ({out.stat().st_size} B): {len(board.refs)} refs, "
         f"{len(board.annots)} annots, {len(board.groups)} groups, {len(board.links)} links"
     )
     for m in missing:
         print(f"warning: missing media {m}", file=sys.stderr)
+    for r in too_big:
+        size = (path.parent / r.target).stat().st_size / (1024 * 1024)
+        print(
+            f"warning: media {r.id} {r.target} is {size:.1f} MiB, above the "
+            f"{_INLINE_CAP // (1024 * 1024)} MiB inline cap — "
+            "the page shows a missing card where the picture belongs",
+            file=sys.stderr,
+        )
     return 0
 
 
