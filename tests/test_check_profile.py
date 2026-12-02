@@ -133,5 +133,45 @@ class MoodreviewAgrees(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
 
 
+class AProfileTypoIsReadable(unittest.TestCase):
+    """Somebody writing their own profile will type a metric that does not exist.
+
+    A Python traceback is not an answer; the profile is a file they can fix, and
+    the exit code says so (2, "cannot read the profile") in both front doors.
+    """
+
+    def run_with_profile(self, text: str) -> tuple[subprocess.CompletedProcess, subprocess.CompletedProcess]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "typo.moodprofile"
+            path.write_text(text)
+            a = run(CHECK, GREEN, "--profile", path, "--quiet")
+            b = run(REVIEW, "check", GREEN, "--profile", path)
+        return a, b
+
+    def test_a_comparison_with_no_value_is_exit_two(self) -> None:
+        a, b = self.run_with_profile(".moodprofile typo@1\n\n[require]\nrefs >=\n")
+        for r in (a, b):
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertNotIn("Traceback", r.stderr + r.stdout)
+        self.assertIn("needs a value", a.stderr + a.stdout)
+
+    def test_an_unknown_metric_is_exit_two(self) -> None:
+        a, b = self.run_with_profile(
+            '.moodprofile typo@1\n\n[require]\ncontrast >= 4.5 "WCAG 2.2 asks for 4.5:1"\n'
+        )
+        for r in (a, b):
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertNotIn("Traceback", r.stderr + r.stdout)
+        self.assertIn("unknown metric 'contrast'", a.stderr + a.stdout)
+
+    def test_the_message_names_what_can_be_counted(self) -> None:
+        a, _ = self.run_with_profile(
+            '.moodprofile typo@1\n\n[require]\ncontrast >= 4.5 "WCAG 2.2 asks for 4.5:1"\n'
+        )
+        text = a.stderr + a.stdout
+        for noun in ("refs", "colors", "tags.", "by."):
+            self.assertIn(noun, text)
+
+
 if __name__ == "__main__":
     unittest.main()

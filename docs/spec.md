@@ -105,9 +105,10 @@ scope    feature <path> | project <slug> | board
 owner    <handle>
 date     YYYY-MM-DD
 
-[brief]                                    # all optional, one line each
-intent | avoid | palette | type | scale | density | radius | motion | material
-process | tolerance | budget | do | dont | notes
+[brief]                                    # the only section a board must have
+<key>   Raw text to end of line            # intent | avoid | palette | type | scale | density
+                                           # radius | motion | material | process | tolerance
+                                           # budget | do | dont | notes   (closed list)
 
 [work]                                     # optional: what this board is for
 direction <text>                           # the chosen direction, one line
@@ -145,6 +146,23 @@ Rules the validator enforces:
 
 - First line exactly `mood/1 <id>`, id `[a-z0-9][a-z0-9-]*`.
 - Sections appear once, in the order above. Unknown section → error.
+- **`[brief]` is the only section a board must have, and it must say what the
+  board is for.** `intent <sentence>` or `notes <sentence>` satisfies it;
+  `mood/1 x`, a blank line, `[brief]` and `intent …` is a whole valid board at
+  exit 0, with no `[meta]` and no refs. Everything else — `[meta]`, `[work]`,
+  `[refs]`, `[annots]`, `[groups]`, `[links]` — may be absent. Without that
+  sentence the file is refused with the fix in the message: `[brief] must say
+  what the board is for: add 'intent <one sentence>' or 'notes <the thinking so
+  far>'`.
+- A `[meta]`/`[brief]` line is `<key> <raw text to end of line>`, and the keys
+  are a closed list: `line 4: unknown [brief] key 'frobnicate' (allowed: intent,
+  avoid, palette, …)`. A typo fails the parse instead of becoming prose nobody
+  reads.
+- **`[work]` is optional, but once it exists it needs `direction`, `target` and
+  `bar`, and `bar` is one sentence of 14 words or fewer** — `[work] has no
+  target: a board with a spine needs 'target <text>'`, `[work] bar is 15 words —
+  a test you can fail in a sentence is 14 or fewer`. `rounds` is optional and
+  must be a whole number.
 - Ids unique across the whole board; `annots`/`links`/`groups` must reference
   ids that exist. Ids are 1–8 chars, `[a-z0-9]`, first char a letter.
 - `refs` kinds: `img` (path), `url` (http), `text` (target `-`, sentence in the
@@ -169,6 +187,12 @@ Rules the validator enforces:
   with meaning today; growing the set is a one-line change plus a version note.
 - Lines are capped at 2 000 chars; `#` comments are rejected with an explanation
   (a board is data, and a comment is a note that lost its entity).
+- **A file saved on another machine is still a board.** A UTF-8 BOM (Notepad,
+  Excel, PowerShell) is dropped before the first line is read, CRLF parses the
+  same as LF, and non-ASCII text — Swedish `å ä ö`, emoji — is data rather than
+  a special case. All three are invisible on screen, so refusing them would be
+  refusing something the author cannot see; a test file for each lives in
+  `tests/test_real_world_files.py`.
 
 ### 5.3 Validation errors are the model's teacher
 
@@ -486,7 +510,7 @@ pipeline never needs the editor, and the editor never gets to invent syntax.
 ```sh
 python3 moodboard/tools/check.py board.mood              # human report
 python3 moodboard/tools/check.py board.mood --json       # machine report
-python3 moodboard/tools/check.py examples/*.mood --strict  # missing media is fatal
+python3 moodboard/tools/check.py examples/*.mood --strict  # --strict is a no-op: missing media already fails
 ```
 
 Exit codes, stable on purpose: **0** clean, **2** the file does not parse or
@@ -505,7 +529,13 @@ exists because the failure is silent otherwise:
 | `payload` | not exactly one well-formed `mood-data` block, or refs missing from markup | the editor and any agent read that block |
 | `modes` | interactive lacks its camera, or edit lacks its toolbar | a mode that silently degrades is worse than a missing one |
 | `annot-words` | an annotation has no words | an annotation without words is invisible to the model |
-| `media` | a referenced image file is missing (warn; fatal with `--strict`) | a broken board still opens, but must not ship |
+| `media` | a referenced image file is missing (fatal by default; `--lenient` downgrades it to a warning) | a broken board still opens, but must not ship |
+| `media-readable` | a referenced `img` is not an image — an HTML error page, or bytes with no image signature (fatal by default; `--lenient` downgrades it to a warning) | a failed download saves the server's refusal under the name you asked for, and a board that cites a photo it does not carry misleads whoever reads it next |
+
+`--lenient` covers those two checks and nothing else, and it is an opt-out from
+failing, never from saying: the sentence still appears, marked `ok` instead of
+`FAIL`. `--strict` is accepted for compatibility and changes nothing — a missing
+file already fails.
 
 A pipeline adopts this by asserting exit 0 and nothing else. It needs no
 browser, no node, no network.

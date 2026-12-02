@@ -14,7 +14,7 @@ to travel.
 | Layer | What it is | Who owns it | May it change the file? |
 |---|---|---|---|
 | **Kernel** | `.mood` syntax, the three rules, one validator, one renderer, one digest | the format | it *is* the file |
-| **Profiles** | optional text packs of hard local rules: tokens, contrast, bans, locale | a brand, a project, a person | no — it can only fail a board |
+| **Profiles** | optional text packs of hard local rules: what the gate can count (refs, colours, tags, who placed them), named bans, locale | a brand, a project, a person | no — it can only fail a board |
 | **Adapters** | chat skill, CLI, editor, Figma plugin, CI gate, preview host, RSVP endpoint | whoever is using the board | no — all write through one serializer |
 
 Three invariants hold the split together:
@@ -72,10 +72,9 @@ impossible.
 
 ```text
 # sketch of the shape, not anyone's real system
-[tokens]   font, radius scale, accent budget, contrast minimums
-[forbid]   named looks with a reason ("purple-gradient — the 2021 tell")
-[require]  refs licensed, count>=6, anti-ref human-picked, target per surface,
-           verdict reviewers>=2 blind
+[require]  note all, refs >= 6, images >= 2, tags.licensed >= 4, by.human >= 3
+[forbid]   tag gradient, kind video    # named looks, each with its reason
+[lenses]   mute tells@2026.11 T02      # opinions muted here, never loosened
 ```
 
 - **`validate --profile`** reads board + profile and fails the way a compiler
@@ -96,7 +95,8 @@ impossible.
 | validator semantics | kernel | the script and the checklist must agree, or one of them is lying |
 | images | adapter | optional; a board of sentences and colour is valid |
 | editor, CLI, Figma | adapter | interchangeable, one serializer |
-| brand, contrast, bans | profile | local and strict, never global |
+| brand counts, named bans | profile | local and strict, never global |
+| a contrast ratio | lens or reviewer | no rule can see it; §5.1 says why |
 | who approves | profile | the board records that a verdict exists, not who may give it |
 | storage | adapter | repo, chat, phone; portability is the point |
 
@@ -111,6 +111,87 @@ impossible.
 3. **A novice card** — the skill distilled to one paste-able block: six
    questions, the file, the checklist, one page. Test it on someone who has never
    opened a terminal; that person is the acceptance test, not a usability review.
+
+### 5.1 What a rule can count, and what no rule can see
+
+A `require` rule counts one of six things — `refs`, `colors`, `images`, `groups`,
+`tags.<tag>`, `by.<who>` — and compares it with `>=`, `<=` or `=`. There is no
+seventh. Ask for anything else and the gate stops with exit 2 and one sentence,
+on both front doors:
+
+```text
+line 4: unknown metric 'contrast' in a require rule — this gate counts refs,
+colors, images, groups, tags.<tag> and by.<who>; it cannot measure 'contrast'
+(a ratio, a size, a weight), because a board is text and these tools never
+render it
+```
+
+That refusal is the design, not a missing feature. `#FFFFFF` on `#FFDD00` is
+1.35:1 — a real failure on a real page (the GOV.UK focus colour on white) — and
+no amount of parsing the board can find it, because the ratio lives in the
+pixels. **The gate counts; the lens and the reviewer look.** A profile that
+claimed to check contrast and silently passed it would be worse than one that
+refuses to answer, so it refuses.
+
+### 5.2 The profile file, exactly
+
+A profile is an optional version line, `[require]`, `[forbid]` and `[lenses]` —
+and nothing else. There is no `[tokens]` section, no `settings`, no free-form
+block; a file that invents one is refused by name (`unknown section 'tokens' — a
+profile has [require], [forbid] and [lenses]`). Section names are lowercase and
+exact: `[WORK]` is refused as `unknown section 'WORK'`, not silently accepted.
+This is the whole grammar:
+
+```text
+.moodprofile brand@1                    # optional; a version newer than the engine is refused
+
+[require]
+note      all               "a ref without words is a picture someone will misread"
+refs      >= 6              "four refs is a mood, six is a direction"
+colors    >= 2
+tags.anti >= 1
+by.human  >= 3
+
+[forbid]
+tag       gradient          "the 2021 tell; we ship flat colour"
+kind      video             "we decide in still pictures and storyboard after"
+
+[lenses]
+mute      tells@2026.11 T02 "this board may be seeded by the model"
+```
+
+Five rules govern it:
+
+- **A `require` line is `<what> <op> <value> "reason"`.** `<what>` is one of the
+  six metrics in §5.1, `<op>` is `>=`, `<=` or `=`, and the reason is optional —
+  it is printed after the fact, after an em dash. `note` is the exception: it
+  takes `all` (every ref has words), `refs`, `every-ref` or `groups`.
+- **A `forbid` line is `<what> <value>`**, exactly two words. `<what>` is one of
+  `tag`, `kind`, `target`, `brief`, `phrase`, `word` — a tag, a ref kind, a
+  substring of a target, a substring of the `[brief]`, a substring of the brief
+  or `[work]`, a substring of a note. Anything else is refused: `cannot forbid
+  'smell'`. A forbid has no operator; it is a ban, not a threshold.
+- **A `mute` is `<lens@version> <rule> "reason"` and lives only under
+  `[lenses]`.** It needs a reason (`a mute needs a reason: two words now save an
+  argument later`) and it can never silence a require or forbid rule.
+- **An empty profile is an error**: `profile has no rules; an empty profile
+  constrains nothing`.
+- **A profile may not claim a grammar this engine does not implement**:
+  `profile x@9 is newer than this engine (1) — upgrade the tools instead of
+  guessing`.
+
+Both front doors read the same file and answer the same way — `check.py` exits 2
+on a profile that does not parse, `moodreview` does too:
+
+```bash
+python3 moodboard/tools/check.py examples/home-automation.mood \
+    --profile examples/studio.moodprofile                    # exit 0
+python3 moodboard/moodreview.py check examples/home-automation.mood \
+    --profile examples/studio.moodprofile                    # exit 0
+```
+
+A reason is optional in the grammar and not optional in practice: a rule with no
+reason is the rule the next person deletes.
 
 ## 6. Review rides on the tooling that already exists
 

@@ -99,6 +99,12 @@ def parse_profile(text: str, source: str = PROFILE_FORMAT) -> list[Rule]:
         if here == "require":
             if len(tokens) == 2:
                 what, op, value = tokens[0], "", tokens[1]
+                if tokens[0] != "note":
+                    raise moodfmt.MoodError(
+                        n,
+                        f"a comparison needs a value — write `{tokens[0]} >= 3`; `{tokens[0]} {tokens[1]}` is not a rule",
+                        source,
+                    )
             elif len(tokens) == 3:
                 what, op, value = tokens
             else:
@@ -198,8 +204,18 @@ def check(board: moodfmt.Board, rules: list[Rule]) -> list[Finding]:
                     if not r.note:
                         findings.append(Finding(r.line, rule.describe(), r.id, _why(rule, f"{r.id} has no note")))
                 continue
-            count, noun = _metric(board, rule.what)
-            if not _compare(count, rule.op, rule.value):
+            try:
+                count, noun = _metric(board, rule.what)
+                passes = _compare(count, rule.op, rule.value)
+            except moodfmt.MoodError:
+                raise moodfmt.MoodError(
+                    rule.line,
+                    f"unknown metric {rule.what!r} in a require rule — this gate counts refs, colors, "
+                    f"images, groups, tags.<tag> and by.<who>; it cannot measure {rule.what!r} (a ratio, "
+                    f"a size, a weight), because a board is text and these tools never render it",
+                    rule.source,
+                ) from None
+            if not passes:
                 findings.append(
                     Finding(0, rule.describe(), rule.what, _why(rule, f"{noun} is {count}, needs {rule.op} {rule.value}"))
                 )

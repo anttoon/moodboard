@@ -37,6 +37,10 @@ Checks, and why each one exists:
                    invisible to the model that has to build from this board.
 ``media``          every referenced image file exists (``--lenient`` downgrades a
                    missing file to a warning).
+``media-readable`` a referenced ``img`` really is an image: a failed download
+                   saves the server's error page under the name you asked for,
+                   and that file would otherwise sail through every check
+                   (``--lenient`` downgrades it too).
 """
 
 from __future__ import annotations
@@ -195,6 +199,42 @@ def _tag_ids(html: str, cls: str) -> set[str]:
     return set(re.findall(rf'class="[^"]*\b{cls}\b[^"]*"[^>]*data-id="([^"]+)"', html)) | set(
         re.findall(rf'data-id="([^"]+)"[^>]*class="[^"]*\b{cls}\b', html)
     )
+
+
+# What a file has to start with to be a picture. A download that failed writes
+# the server's error page under the name you asked for, so "the file is there"
+# is not the same claim as "the board shows a photo".
+IMAGE_MAGIC = (
+    (b"\x89PNG\r\n\x1a\n", "PNG"),
+    (b"\xff\xd8\xff", "JPEG"),
+    (b"GIF87a", "GIF"),
+    (b"GIF89a", "GIF"),
+    (b"II*\x00", "TIFF"),
+    (b"MM\x00*", "TIFF"),
+    (b"\x00\x00\x01\x00", "ICO"),
+    (b"BM", "BMP"),
+)
+
+
+def image_problem(path: Path) -> str:
+    """Why a file an img ref points at cannot be shown as a picture ("" if it can)."""
+    try:
+        head = path.open("rb").read(512)
+    except OSError as exc:
+        return f"cannot be read ({exc.strerror})"
+    if head[4:8] == b"ftyp" and head[8:12] in (b"avif", b"avis", b"mif1", b"heic", b"heix", b"msf1"):
+        return ""
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return ""
+    if any(head.startswith(magic) for magic, _ in IMAGE_MAGIC):
+        return ""
+    text = head.lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+    if text.startswith(b"<") and b"<svg" in text:
+        return ""
+    first = head.splitlines()[0].decode("latin-1").strip() if head else ""
+    if first.startswith("<"):
+        return "is an HTML page, not an image — a download that failed saves the error page under the name you asked for"
+    return f"has no image signature (first bytes {head[:6]!r})"
 
 
 def check(
@@ -400,6 +440,30 @@ def check(
         # this fails the gate by default; --lenient is the deliberate opt-out
         report.add("media", not missing_media, "" if not missing_media else f"missing: {', '.join(missing_media)}")
 
+    # Being on disk is not the same as being a picture. A failed download
+    # leaves the error page behind under the name you asked for, and a board
+    # that says "photo of the ridge" while carrying an HTML error document
+    # lies to whoever reads it next.
+    unreadable: list[str] = []
+    for r in board.refs:
+        if r.kind != "img" or re.match(r"^[a-z]+://", r.target):
+            continue
+        local = path.parent / r.target
+        if not local.is_file():
+            continue  # already said by the media check above
+        why = image_problem(local)
+        if why:
+            unreadable.append(f"{r.target} {why}")
+    unreadable.sort()
+    if lenient and not strict:
+        report.warn("media-readable", True, f"not an image (lenient): {'; '.join(unreadable)}" if unreadable else "")
+    else:
+        report.add(
+            "media-readable",
+            not unreadable,
+            "" if not unreadable else "not an image: " + "; ".join(unreadable),
+        )
+
     return report
 
 
@@ -408,7 +472,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("boards", nargs="+", help="one or more .mood files")
     ap.add_argument("--json", action="store_true", help="machine-readable report on stdout")
     ap.add_argument("--strict", action="store_true", help="accepted for compatibility; missing media already fails")
-    ap.add_argument("--lenient", action="store_true", help="downgrade missing media files to a warning")
+    ap.add_argument(
+        "--lenient",
+        action="store_true",
+        help="downgrade missing or unreadable media files to a warning",
+    )
     ap.add_argument("--quiet", action="store_true", help="only failures")
     ap.add_argument(
         "--profile",
@@ -427,16 +495,22 @@ def main(argv: list[str] | None = None) -> int:
         except moodfmt.MoodError as exc:
             ap.error(f"profile does not parse: {exc}")
 
-    reports = [
-        check(
-            Path(p).expanduser().resolve(),
-            strict=args.strict,
-            lenient=args.lenient,
-            profile_rules=rules,
-            profile_source=args.profile or ".moodprofile",
-        )
-        for p in args.boards
-    ]
+    try:
+        reports = [
+            check(
+                Path(p).expanduser().resolve(),
+                strict=args.strict,
+                lenient=args.lenient,
+                profile_rules=rules,
+                profile_source=args.profile or ".moodprofile",
+            )
+            for p in args.boards
+        ]
+    except moodfmt.MoodError as exc:
+        # a require rule the gate cannot compute (a typo, or a ratio a text
+        # board cannot carry) is a property of the profile the user owns, not
+        # a crash: say where it is and exit 2 like any other unparseable input
+        ap.error(str(exc))
     codes = [r.exit_code() for r in reports]
     code = 2 if 2 in codes else (3 if 3 in codes else (4 if 4 in codes else 0))
 

@@ -290,6 +290,11 @@ _SECTIONS = ("meta", "brief", "work", "refs", "annots", "groups", "links")
 
 def parse(text: str, source: str = "<string>") -> Board:
     """Parse a board, attaching ``source`` to any error it raises."""
+    # Notepad, Excel and PowerShell write a UTF-8 BOM. It is invisible on
+    # screen, so a board that looks right must not be refused with a message
+    # about its first line: the byte order mark is not part of the board.
+    if text.startswith("\ufeff"):
+        text = text[1:]
     try:
         return _parse(text)
     except MoodError as err:
@@ -536,7 +541,11 @@ def _parse_link(board: Board, tokens: list[tuple[str, bool]], line_no: int, ids:
 def _validate(board: Board) -> None:
     known = {r.id for r in board.refs}
     if not board.brief.get("intent") and not board.brief.get("notes"):
-        raise MoodError(0, "[brief] must say what the board is for: add 'intent <one sentence>'")
+        raise MoodError(
+            0,
+            "[brief] must say what the board is for: add 'intent <one sentence>' "
+            "or 'notes <the thinking so far>'",
+        )
     if board.work:
         for key in ("direction", "target", "bar"):
             if not board.work.get(key, "").strip():
