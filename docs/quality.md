@@ -18,7 +18,7 @@ project. They are left open below rather than scored by assertion.
 
 | # | Dimension | Decided by | Measured | Score |
 |---|---|---|---|---|
-| 1 | The format and its parser agree | `tests.test_moodfmt` (round-trip, canonical form, every rejection has a reason) | 42 tests, OK; every shipped board is canonical; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
+| 1 | The format and its parser agree | `tests.test_moodfmt tests.test_cli_text_refs` (round-trip, canonical form, every rejection has a reason) | 47 tests across the two, OK; every shipped board is canonical; `add` writes text refs the parser accepts (`tests.test_cli_text_refs`) | 9.5 |
 | 2 | The gate is arithmetic, and its codes are stable | `tests.test_check_profile`, `tests.test_moodreview`, `tests.test_moodfmt` | `moodreview` 0 clean · 2 unparseable · 4 profile broken; `tools/check.py` adds 3 for a broken render promise — all four reached by a test, each with its own named assertion | 9.5 |
 | 3 | The docs tell the truth | `python3 scripts/check_docs.py` | 0 failed, 0 unaccounted commands: every command-shaped line in every fence is either replayed to its documented exit code or printed under *not run* with a reason — `console` fences, `cd x && …` forms and `echo $?` transcripts included. The command prints its own counts; this page does not restate them. It also refuses a page it would otherwise not read: every `docs/*.md` must be in the publisher's plan, or carry `<!-- not published: why -->` where the reader can see it | 9.5 |
 | 4 | The first run works wherever it lands | `tests.test_demo`, then `moodboard/moodlens.py demo` from a foreign directory | exit 0 from a foreign directory in the clone | 9.5 |
