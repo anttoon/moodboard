@@ -178,20 +178,25 @@ and false of the clone. Five held:
 From a fresh clone, in this order:
 
 ```bash
-python3 scripts/check_docs.py --doc quickstart.md --no-links  # the checker, run on one doc (it cannot replay itself)
+python3 scripts/check_docs.py --doc quickstart.md --no-links  # the checker, run on one doc
 python3 scripts/check_repo.py                                 # not replayed: needs the clone's git metadata
 python3 moodboard/moodlens.py demo                            # the first run
 env PATH=/usr/bin:/bin python3 moodboard/moodlens.py demo     # the same, with no lens on PATH
-python3 -m unittest discover -s tests -t .                    # not replayed: ~7 minutes
+python3 -m unittest discover -s tests -t .                    # not replayed: ~6 minutes
 ```
 
 The first line is deliberately narrow: `check_docs.py` replays the *other* docs
-inside a temporary directory, so a full run of it from this fence would recurse.
-Narrowing it to one document keeps the command real — a flag this checker does
-not take fails here — without asking the checker to run itself. The full run is
-`python3 scripts/check_docs.py`, and that is what row 3 scores.
+inside a temporary directory, and a page that asked for its own full run would
+be reported *not run* — a page cannot replay itself, and pretending otherwise
+was a run that re-entered itself until the timeout killed it silently. One
+document keeps the command real — a flag this checker does not take fails
+here — without that. The full run is `python3 scripts/check_docs.py`, and that
+is what row 3 scores.
 
-Then `AGENTS.md`, verbatim: five commands, exit codes `0, 0, 4, 5, 0`.
+Then `AGENTS.md`, verbatim: its fenced block is those five commands with their
+codes on the right, and `python3 scripts/check_docs.py --doc AGENTS.md` replays
+four of them (`0, 0, 4, 5`) and reports the fifth *not run*, because the fifth
+is that checker.
 
 The one check a reader cannot run is the publisher itself, because it lives
 outside the published tree. It no longer needs to be taken on faith: the publisher
