@@ -395,11 +395,14 @@ class QualityRubric(unittest.TestCase):
             if cells[0] in {str(n) for n in range(1, 9)}:
                 # A bare module id (`tests.test_moodfmt`) is not a command: pasted
                 # into a shell it is command-not-found. The cell has to open with
-                # an invocation someone can run.
+                # an invocation someone can run — python3 itself, or one shell loop
+                # whose body runs python3 once per line (row 6's five exit codes),
+                # which is still a single paste-and-run line rather than four
+                # fragments joined by an ellipsis.
                 self.assertRegex(
                     cells[2],
-                    r"^`python3 ",
-                    f"row {cells[0]} does not open with a runnable python3 command",
+                    r"^`(python3 |for [^`]*; do [^`]*python3 )",
+                    f"row {cells[0]} does not open with a runnable command",
                 )
                 self.assertEqual(cells[-1], "9.5", f"row {cells[0]} is not scored 9.5")
             else:
