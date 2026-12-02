@@ -819,5 +819,105 @@ class SpecGateParity(Fixture):
         self.assertEqual(ran - documented, set(), "the gate runs a check the spec never names")
 
 
+class TheWorkflowGatesTheTeamsOwnBoards(unittest.TestCase):
+    """The shipped CI watched `examples/**` and never `boards/**`.
+
+    A production trial kept 120 boards in `boards/`, all of them outside the
+    workflow's path filter: a pull request that broke one of them got a green
+    tick from a job that never opened the file. The two halves of that are
+    tested here — the trigger, and the step that does the work — by running the
+    step's own shell against a good board and a broken one.
+    """
+
+    workflow = ROOT / ".github" / "workflows" / "boards.yml"
+
+    def _paths_block(self) -> str:
+        text = self.workflow.read_text(encoding="utf-8")
+        start = text.index("paths:")
+        end = text.index("workflow_dispatch:", start)
+        return text[start:end]
+
+    def _step_body(self, name: str) -> str:
+        text = self.workflow.read_text(encoding="utf-8")
+        head = text.index(f"- name: {name}")
+        run = text.index("run: |", head)
+        body = []
+        for line in text[run:].splitlines()[1:]:
+            if line.strip() and not line.startswith(" " * 10):
+                break
+            body.append(line[10:] if line.startswith(" " * 10) else line)
+        return "\n".join(body).strip() + "\n"
+
+    def test_a_change_to_a_team_board_starts_the_workflow(self) -> None:
+        block = self._paths_block()
+        self.assertIn('"boards/**"', block, "a board change would not trigger the workflow")
+        self.assertIn('"design/**"', block, "a profile change would not trigger the workflow")
+
+    def test_codeowners_own_the_teams_boards(self) -> None:
+        text = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+        owned = {}
+        for line in text.splitlines():
+            parts = line.split()
+            if len(parts) == 2 and parts[0].startswith("/"):
+                owned[parts[0]] = parts[1]
+        self.assertIn("/boards/", owned, "no one is asked to review a team board change")
+        self.assertIn("/design/", owned, "no one is asked to review a profile change")
+        self.assertEqual(owned["/boards/"], owned["/moodboard/"], "boards and tools need the same owner")
+
+    def test_the_step_fails_a_broken_board_and_passes_a_good_one(self) -> None:
+        body = self._step_body("the boards in boards/")
+        good = ROOT / "examples" / "studio" / "boards" / "invitation.mood"
+        with tempfile.TemporaryDirectory(prefix="ci-boards-") as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "moodboard").symlink_to(ROOT / "moodboard")
+            boards = tmp_path / "boards" / "nested"
+            boards.mkdir(parents=True)
+            shutil.copy2(good, boards / "good.mood")
+            (tmp_path / "boards" / "broken.mood").write_text(
+                "mood/9 not-a-board\n", encoding="utf-8")
+
+            broken = subprocess.run(["bash", "-c", body], cwd=tmp_path, text=True,
+                                    capture_output=True, timeout=120)
+            self.assertEqual(broken.returncode, 3,
+                             f"the step passed a broken board:\n{broken.stdout}{broken.stderr}")
+            self.assertIn("boards/broken.mood", broken.stdout)
+            self.assertIn("ok   boards/nested/good.mood", broken.stdout)
+
+            (tmp_path / "boards" / "broken.mood").unlink()
+            clean = subprocess.run(["bash", "-c", body], cwd=tmp_path, text=True,
+                                   capture_output=True, timeout=120)
+            self.assertEqual(clean.returncode, 0,
+                             f"the step failed a good board:\n{clean.stdout}{clean.stderr}")
+            self.assertIn("1 board(s) checked", clean.stdout)
+
+    def test_the_step_finds_boards_without_a_glob(self) -> None:
+        # `shopt -s globstar` is bash 4. On the macOS shell this repository is
+        # edited on, bash 3.2 prints "invalid shell option name", expands
+        # nothing, and exits 0 — a step that checks zero boards and reports
+        # success. The test above would catch that on a Mac, but only while
+        # someone runs it there; CI's bash 5 would expand the glob happily.
+        # This one pins the mechanism instead of the symptom.
+        body = self._step_body("the boards in boards/")
+        self.assertNotIn("globstar", body, "the step depends on a bash 4 glob")
+        self.assertIn("find boards -type f -name '*.mood'", body,
+                      "the step no longer walks boards/ with find")
+
+
+class TheQuickstartNamesItsRoot(unittest.TestCase):
+    """Trial 1 ran the first command in an empty directory and got exit 2.
+
+    The page used to promise it worked "in an empty directory"; `check_docs.py`
+    never tested that — it replays the page inside a copy of the whole tree. The
+    claim now matches what is actually proven.
+    """
+
+    def test_it_asks_for_a_clone_and_not_an_empty_directory(self) -> None:
+        text = (ROOT / "docs" / "quickstart.md").read_text(encoding="utf-8")
+        self.assertNotIn("in an empty directory", text,
+                         "the quickstart claims a location nothing tests")
+        self.assertIn("from the root of a clone of this repo", text,
+                      "the quickstart no longer says where to run the commands")
+
+
 if __name__ == "__main__":
     unittest.main()

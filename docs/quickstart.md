@@ -2,8 +2,12 @@
 
 You need `python3` and nothing else. No account, no service, no build step.
 
-Everything below runs as written, in an empty directory, from a clone of this
-repo. `python3 scripts/check_docs.py` replays this page to prove it still does.
+Run every command below **from the root of a clone of this repo**. The paths are
+relative to that root (`moodboard/moodfmt.py`, `design/`, `board.mood`); a shell
+anywhere else fails with `can't open file '.../moodboard/moodfmt.py'`. The board
+you write is an ordinary file and can live wherever you point `--out`.
+`python3 scripts/check_docs.py` replays this page inside a throwaway copy of the
+tree, so it proves the commands still run from that root.
 
 ## 1. Make a board
 

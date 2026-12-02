@@ -10,7 +10,16 @@ name: boards
 
 on:
   pull_request:
-    paths: ["examples/**", "moodboard/**", "tests/**", "docs/**"]
+    paths:
+      - "examples/**"
+      - "moodboard/**"
+      - "tests/**"
+      - "docs/**"
+      # A team keeps its own work here (the quickstart's `boards/kitchen.mood`,
+      # the AGENTS.md command). If the gate does not run on these paths, the
+      # only evidence a board changed is a green check that never opened it.
+      - "boards/**"
+      - "design/**"
   workflow_dispatch:
 
 jobs:
@@ -36,6 +45,30 @@ jobs:
         run: |
           python3 moodboard/tools/check.py examples/studio/boards/doser.mood \
             --profile examples/studio/design/hardware.moodprofile --json > doser-report.json
+
+      # The two steps above are this repo's own examples. A team that keeps its
+      # boards in boards/ gets the same gate on every one of them, so a board
+      # change cannot ride a green tick that only read the examples. Structural
+      # checks only: whether a board also satisfies a team's .moodprofile is the
+      # team's line to draw, and `check.py --profile` is how it draws it.
+      - name: the boards in boards/
+        if: hashFiles('boards/**/*.mood') != ''
+        run: |
+          rc=0
+          n=0
+          log="$(mktemp)"
+          while IFS= read -r board; do
+            n=$((n + 1))
+            if python3 moodboard/tools/check.py "$board" > "$log" 2>&1; then
+              echo "  ok   $board"
+            else
+              echo "::error file=$board::this board fails its gate"
+              tail -n 5 "$log"
+              rc=3
+            fi
+          done < <(find boards -type f -name '*.mood' 2>/dev/null | sort)
+          echo "$n board(s) checked"
+          exit $rc
 
       - name: unit tests
         if: always()

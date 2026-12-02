@@ -58,7 +58,8 @@ sizing text in screen pixels; the gate had no opinion about text at all.
   fix live in the trial reports, not in this repository.
 - The shipped CI workflow filters `examples/**`. A team that keeps 120 boards in
   `boards/` gets no run at all, and a board names its author with `by=`, not its
-  owner — the production trial hit both on Monday morning.
+  owner — the production trial hit both on Monday morning. (Fixed in v1.4: the
+  workflow triggers on `boards/**` and `design/**`, and `CODEOWNERS` owns both.)
 - The full suite takes about six minutes, almost all of it the editor e2e. A CI
   job that waits that long for a board check will be routed around; the gate
   itself is 2.6 seconds across 120 boards.
@@ -95,6 +96,71 @@ table gets a test.
   downstream team's fork: if they add a check, their spec table is theirs to
   keep honest.
 
+## v1.5 — the definition of the job is published too
+
+v1.4 said the workflow now opens `boards/**` and `CODEOWNERS` names the team.
+True in the source tree, and false in the repository people clone: after the
+publisher ran, the mirror took four files and kept its old `.github`. The reason
+was in the publisher, not the workflow — `.github` was listed as *ambient*
+alongside `.git` and `LICENSE`, a directory exempt from both the manifest and the
+stray check. So the workflow and `CODEOWNERS` were hand-copied into the mirror
+once, and from then on every change to them stopped at the source tree. The
+published repo's CI would have stayed the version that opened no boards, while
+the changelog here claimed the opposite.
+
+The three path rules that rewrite a published file's neighbours never applied to
+these two either, because a file outside the manifest is never transformed. Both
+are in the manifest now, which means they are written, scanned, hashed and
+diffed like everything else.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| The workflow that gates a board and the owners of the team directories are published files, not copies kept by hand | `tests/test_publish_mirror.py`, class `Plan`: `test_the_workflow_that_judges_a_board_is_published` — `.github/workflows/boards.yml` and `.github/CODEOWNERS` are both manifest pairs, source path equal to published path |
+| The mirror on disk is what the publisher wrote, including `.github` | `check_repo.py` in a clone of the mirror: `109 of them match MANIFEST.sha256` |
+
+### not yet
+
+- Because `.github` stays ambient for strays, a fork may still add its own
+  workflow file without the publisher calling it a stray. That is deliberate —
+  a fork's CI is the fork's — but it means the check proves the two files it
+  owns are current, not that the directory is exactly these two.
+- The published repo's Actions have not yet run the v1.4 job; the run that
+  proved the pull request path (`pull/1`) predates `boards/**` in the mirror.
+
+## v1.4 — the workflow opens the boards the team owns
+
+The third use-trial (120 boards, six squads, a Monday gate) ran the gate in 2.6
+seconds and named all three failing boards in sentences — and then reported that
+this would not have happened in CI. The shipped workflow triggered on
+`examples/**`, `moodboard/**`, `tests/**` and `docs/**`; a team's 120 boards sat
+in `boards/`, outside every one of those. `CODEOWNERS` asked nobody to review
+them. A pull request that broke a board got a green tick from a job that never
+opened the file. The trial also caught the quickstart promising a location the
+doc checker never tested.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| A change to `boards/**` or `design/**` starts the workflow | `tests/test_moodboard_tooling.py`, class `TheWorkflowGatesTheTeamsOwnBoards`: `test_a_change_to_a_team_board_starts_the_workflow` |
+| The new step fails a broken board with exit 3, names the file, and passes a good one | same class: `test_the_step_fails_a_broken_board_and_passes_a_good_one` — extracts the step's own shell and runs it against both |
+| A board in `boards/` has an owner to review a change to it | same class: `test_codeowners_own_the_teams_boards` — `/boards/` and `/design/` present, same owner as `/moodboard/` |
+| The quickstart says where to run its commands, and claims no location the checker does not replay | class `TheQuickstartNamesItsRoot` |
+| The step finds boards without a glob a macOS shell cannot expand | same class: `test_the_step_finds_boards_without_a_glob` — the step walks `boards/` with `find` and contains no `globstar` (`bash 3.2`, the macOS shell this is edited on, prints `shopt: globstar: invalid shell option name` and exits 0 with zero boards) |
+
+### not yet
+
+- The step checks structure only (`check.py` without `--profile`). A team's
+  counted rules — `by.human`, `colors`, `forbid word` — are theirs to run; this
+  repository runs them on its own examples and cannot know a fork's.
+- Nothing here has run on a GitHub runner. The step's shell was extracted and
+  executed locally against a good and a broken board; `hashFiles` and the
+  runner's bash 5 are untested.
+- The six-minute full suite is still the reason to keep the board job separate;
+  a job that slow gets routed around.
+
 ## v1 — board review and acceptance
 
 The release that makes the loop real: a board is reviewed like code, a rule file
@@ -115,7 +181,7 @@ is the gate, and a reviewer argues behind a fixed contract.
 | Model reviewer adapter that fails closed | `tests/test_reviewer_contract.py` |
 | Optional `[work]` spine: direction, target, bar, rounds | `tests/test_work_spine.py`; old boards round-trip byte-identically |
 | Physical-product boards: `process`, `tolerance`, `budget` in the brief | `examples/studio/boards/doser.mood`, `tests/test_hardware_board.py` |
-| CI gate + CODEOWNERS | `.github/workflows/boards.yml` |
+| CI gate + CODEOWNERS | `.github/workflows/boards.yml`; `tests/test_moodboard_tooling.py`, class `TheWorkflowGatesTheTeamsOwnBoards` |
 | The whole story, replayable in a temp repo | `examples/studio/replay.sh --keep` |
 | CI gate on a real pull request | [pull/1](https://github.com/anttoon/moodboard/pull/1): [failed on the board](https://github.com/anttoon/moodboard/actions/runs/46657394400) with three findings, [passed after the fix](https://github.com/anttoon/moodboard/actions/runs/46657856153) |
 

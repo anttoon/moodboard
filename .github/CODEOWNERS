@@ -5,3 +5,8 @@
 /examples/studio/boards/   @anttoon
 /examples/studio/design/   @anttoon
 /moodboard/                @anttoon
+
+# The same person owns a team's own boards and their rule files: a review
+# request that nobody receives is a change nobody reviewed.
+/boards/                   @anttoon
+/design/                   @anttoon
