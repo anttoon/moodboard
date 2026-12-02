@@ -25,7 +25,10 @@ project. They are left open below rather than scored by assertion.
 | 5 | The tree is what the publisher wrote | `python3 scripts/check_repo.py` in the clone | every file the publisher wrote is claimed by `MANIFEST.sha256` and matches its hash, and every tracked file is either claimed or on the declared housekeeping/generated list (`.gitignore`, `LICENSE`, `MANIFEST.sha256`, `.github/`, and exactly the pages the demo writes: `docs/index.html` and `docs/review/*.html` — a markdown page left in `docs/review/` is not exempt): an edit after the publish, or a file nobody wrote, is a named failure. Litter, absolute home paths and key-shaped strings fail the same command | 9.5 |
 | 6 | A lens never approves, and *unavailable* never looks like *pass* | `moodlens.py run … --only claude-design` with no skills dir; `--only stub`; `--allow-unavailable`; `--strict-lenses` | exit **5** and *"asked for claude-design; it could not run"*; `--only stub` → 5, because the shipped stub always says *nothing to object to* and is never counted as a review; `--allow-unavailable` → 0; findings under `--strict-lenses` → 4; pinned by `tests/test_lens_contract.py` | 9.5 |
 | 7 | The suite is green in both layouts | `python3 -m unittest discover -s tests -t .` in the clone | OK in the clone (~6–7 min; the editor e2e is most of it); `scripts/check_moodboard_tests.sh` runs the same modules from the source tree. The count moves with every test added, so the exit code is the claim and no count is quoted here | 9.5 |
-| 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 checks returned the documented exit code (`0, 0, 4, 5, 0`), on a machine with no model login | 9.5 |
+| 8 | A pointed agent can evaluate it | `AGENTS.md`, run verbatim from the clone's root | 5 of 5 returned the documented exit code (`0, 0, 4, 5, 0`), run twice: once with the
+lenses this machine happens to have, and once under `env PATH=/usr/bin:/bin`, where every
+model lens prints `unavailable` — check 1 still exits 0, so nothing in the five depends on
+a login | 9.5 |
 | 9 | A human reads it and wants to keep going | — | not measured; needs a person who did not write it | **open** |
 | 10 | It survived a real project | — | not measured; needs a board someone actually ships against | **open** |
 
@@ -181,6 +184,7 @@ From a fresh clone, in this order:
 python3 scripts/check_docs.py --doc quickstart.md --no-links  # the checker, run on one doc (it cannot replay itself)
 python3 scripts/check_repo.py                                 # not replayed: needs the clone's git metadata
 python3 moodboard/moodlens.py demo                            # the first run
+env PATH=/usr/bin:/bin python3 moodboard/moodlens.py demo     # the same, with no lens on PATH
 python3 -m unittest discover -s tests -t .                    # not replayed: ~7 minutes
 ```
 

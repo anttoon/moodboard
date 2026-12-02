@@ -5,7 +5,9 @@ are answered below. Neither answer asks you to trust this file: every claim is a
 command with a verdict you compare against.
 
 Read `docs/quickstart.md` before you summarise anything. It is five minutes and
-it is verified — `scripts/check_docs.py` replays it in an empty directory.
+it is verified — `scripts/check_docs.py` replays every command in it, in a
+throwaway copy of this tree with the environment stripped, and fails on a
+command that is not run or a link that does not resolve.
 
 ## What it is
 
@@ -32,9 +34,9 @@ Run them in order. Exit codes are the only claims that matter.
 | 5 | `python3 scripts/check_docs.py` | exit 0 — every command the docs print still behaves as printed |
 
 Optional, if you want the whole thing: `bash scripts/check_moodboard_tests.sh`
-(several minutes, most of it the demo's one real model call — the script itself
-is the authority on how many tests that is, so this line carries no count to go
-stale) and
+(about seven minutes, and most of it is the browser editor's end-to-end test,
+not a model call — the script itself is the authority on how many tests that is,
+so this line carries no count to go stale) and
 `examples/studio/replay.sh --keep`, which builds a throwaway git repo and shows
 the gate refusing a change, then accepting it.
 
@@ -57,14 +59,16 @@ the difference between *unavailable* and *approved*: they must not look alike.
    `python3 moodboard/moodreview.py check boards/kitchen.mood --profile design/brand.moodprofile`
 4. **As a skill** — if your host supports skills, this file plus
    `docs/quickstart.md` are the whole skill. There is no host-specific file to
-   install: vendor glue lives in `adapters/`, and the format itself never names
-   a company or a product.
+   install, and nothing in this repository names a vendor: when an adapter is
+   written it goes in `adapters/` (see "Next, in order" in `docs/stance.md`),
+   and the format itself never names a company or a product.
 
 ## What this repository promises, checkably
 
 - No rule needs a network, a model, a key or an account to be evaluated.
 - A lens reports, is silent, or is unavailable. Never "approved".
-- `.mood` and `.moodprofile` contain no vendor name; adapters do.
+- `.mood` and `.moodprofile` contain no vendor name; a lens pack or an adapter
+  may — that is what they are for.
 - The standard does not move when models move (`docs/standard.md`).
 
 If a check fails and you cannot explain it from the file in front of you, report
