@@ -1069,8 +1069,16 @@ def _cmd_annot(args: argparse.Namespace) -> int:
     board = load(args.file)
     if not board.ref(args.ref):
         raise MoodError(0, f"no such ref {args.ref!r} — annotate something that is on the board")
-    if any(a.id == args.id for a in board.annots):
-        raise MoodError(0, f"annot {args.id!r} already exists")
+    existing = next((a for a in board.annots if a.id == args.id), None)
+    if existing is not None and not args.replace:
+        # A typo used to be permanent: annot refused the id and `rm` only
+        # knows refs, so the only fix was hand-editing the file. Name both
+        # ways out instead of leaving the author to find them.
+        raise MoodError(
+            0,
+            f"annot {args.id!r} already exists — pass --replace to rewrite it, "
+            f"or `unannot {args.file} {args.id}` to remove it",
+        )
     if not args.note.strip():
         raise MoodError(0, "an annotation without words is invisible to the model — pass --note")
     box = None
@@ -1084,15 +1092,46 @@ def _cmd_annot(args: argparse.Namespace) -> int:
             raise MoodError(0, "box permille values must be 0-1000 and the width/height non-zero")
     else:
         for point in args.points:
+            if point in ("box", "path"):
+                # `annot board a1 r1 box 30,150,290,180` reads like the format
+                # line, and the old error called "box" a bad coordinate.
+                raise MoodError(
+                    0,
+                    f"{point!r} is a shape, not a point — a box is a flag: "
+                    f"annot {args.file} {args.id} {args.ref} --box 30,150,290,180 "
+                    f'--note "…"',
+                )
             path_points.append(_parse_point(point, "point"))
         if len(path_points) < 2:
             raise MoodError(0, "a path annotation needs at least two points: path 40,60 120,140 …")
-    board.annots.append(
-        Annot(id=args.id, ref=args.ref, box=box, path=[] if box else path_points, note=" ".join(args.note.split()))
+    annot = Annot(
+        id=args.id,
+        ref=args.ref,
+        box=box,
+        path=[] if box else path_points,
+        note=" ".join(args.note.split()),
     )
+    if existing is not None:
+        annot.line = existing.line
+        board.annots[board.annots.index(existing)] = annot
+    else:
+        board.annots.append(annot)
     _validate(board)
     _write_board(args.file, board)
-    print(f"{args.file}: added annot {args.id} on {args.ref} ({'box' if box else f'{len(path_points)} points'})")
+    verb = "rewrote" if existing is not None else "added annot"
+    print(f"{args.file}: {verb} {args.id} on {args.ref} ({'box' if box else f'{len(path_points)} points'})")
+    return 0
+
+
+def _cmd_unannot(args: argparse.Namespace) -> int:
+    board = load(args.file)
+    match = [a for a in board.annots if a.id == args.id]
+    if not match:
+        raise MoodError(0, f"no such annot {args.id!r} on {args.file}")
+    board.annots.remove(match[0])
+    _validate(board)
+    _write_board(args.file, board)
+    print(f"{args.file}: removed annot {args.id}")
     return 0
 
 
@@ -1257,7 +1296,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("points", nargs="*", help="x,y points in permille, for a path annotation")
     p.add_argument("--box", help="x,y,w,h in permille — a rectangle on the image")
     p.add_argument("--note", required=True, help="the words the model reads")
+    p.add_argument("--replace", action="store_true", help="rewrite an existing annotation instead of refusing")
     p.set_defaults(func=_cmd_annot)
+
+    p = sub.add_parser("unannot", help="remove one annotation, leaving its reference alone")
+    p.add_argument("file")
+    p.add_argument("id")
+    p.set_defaults(func=_cmd_unannot)
 
     args = ap.parse_args(argv)
     try:

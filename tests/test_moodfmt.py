@@ -384,5 +384,81 @@ class FmtRewriteTests(unittest.TestCase):
         self.assertFalse(self.backup.exists())
 
 
+class AnnotAuthoringTests(unittest.TestCase):
+    """A typo in an annotation must be correctable without hand-editing the file.
+
+    The trial that produced this test named it the second-worst moment: `annot`
+    refused the id, `rm` only knew refs, and the only remaining repair was a
+    text editor. These tests pin the two ways out.
+    """
+
+    BOARD = (
+        "mood/1 probe\n\n[meta]\ntitle probe\n\n[brief]\nintent a board to annotate\n\n"
+        '[refs]\nr1 text @0,0 300x200 - "a sentence"\n\n[annots]\n\n[groups]\n\n[links]\n'
+    )
+
+    def setUp(self) -> None:
+        self.dir = Path(tempfile.mkdtemp(prefix="moodfmt-annot-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.path = self.dir / "board.mood"
+        self.path.write_text(self.BOARD, encoding="utf-8")
+
+    def run_cli(self, *argv: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = moodfmt.main(list(argv))
+            except SystemExit as exc:  # MoodError main() re-raises as SystemExit
+                code = exc.code if isinstance(exc.code, int) else 1
+        return code, out.getvalue(), err.getvalue()
+
+    def annot(self, *extra: str) -> tuple[int, str, str]:
+        return self.run_cli("annot", str(self.path), "a1", "r1", *extra)
+
+    def test_a_refused_duplicate_names_both_ways_out(self) -> None:
+        code, _, err = self.annot("--box", "30,150,290,180", "--note", "first words")
+        self.assertEqual(code, 0, err)
+        code, _, err = self.annot("--box", "30,150,290,180", "--note", "secnod words")
+        self.assertEqual(code, 1)
+        self.assertIn("--replace", err)
+        self.assertIn("unannot", err)
+
+    def test_replace_rewrites_the_words_in_place(self) -> None:
+        self.annot("--box", "30,150,290,180", "--note", "secnod words")
+        code, out, err = self.annot("--box", "30,150,290,180", "--note", "second words", "--replace")
+        self.assertEqual(code, 0, err)
+        self.assertIn("rewrote a1", out)
+        text = self.path.read_text(encoding="utf-8")
+        self.assertEqual(text.count('"second words"'), 1)
+        self.assertNotIn("secnod", text)
+        self.assertEqual(text.count("\na1 "), 1, "a rewrite must not add a second line")
+
+    def test_unannot_removes_the_annotation_and_leaves_the_ref(self) -> None:
+        self.annot("--box", "30,150,290,180", "--note", "words")
+        code, out, err = self.run_cli("unannot", str(self.path), "a1")
+        self.assertEqual(code, 0, err)
+        self.assertIn("removed annot a1", out)
+        board = moodfmt.parse(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(board.annots, [])
+        self.assertTrue(board.ref("r1"), "removing an annotation must not touch its reference")
+
+    def test_unannot_of_a_missing_id_fails_and_says_so(self) -> None:
+        code, _, err = self.run_cli("unannot", str(self.path), "a9")
+        self.assertEqual(code, 1)
+        self.assertIn("no such annot 'a9'", err)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.BOARD)
+
+    def test_the_format_line_shape_points_at_the_flag(self) -> None:
+        # `annot board a1 r1 box 30,150,290,180` reads like the file's own
+        # grammar; the old error called "box" a malformed coordinate.
+        code, _, err = self.run_cli(
+            "annot", str(self.path), "a1", "r1", "box", "30,150,290,180", "--note", "words"
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("--box", err)
+        self.assertIn("not a point", err)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.BOARD)
+
+
 if __name__ == "__main__":
     unittest.main()

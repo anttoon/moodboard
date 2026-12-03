@@ -48,6 +48,24 @@ sentence in the note), `url`. The note is not decoration — it is the part a
 builder can act on. "Warm" is not a note. "Warm paper, a shade deeper, flat —
 never a wash" is.
 
+One card can also carry your words about part of it. A box is a flag, not a
+point — it is written before the note, in permille of the picture:
+
+```bash
+python3 moodboard/moodfmt.py annot board.mood a1 r2 --box 40,60,280,180 \
+  --note "the ink should go brown against plaster, never blue-grey"
+```
+
+An id that already exists is never overwritten quietly. `annot` refuses it and
+names both ways out — `--replace` to rewrite the words, `unannot` to remove the
+annotation and leave the card alone:
+
+```bash
+python3 moodboard/moodfmt.py annot board.mood a1 r2 --box 40,60,280,180 \
+  --note "the ink should go brown, never blue-grey" --replace
+python3 moodboard/moodfmt.py unannot board.mood a1
+```
+
 ## 3. Look at it
 
 ```bash

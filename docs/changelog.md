@@ -4,6 +4,48 @@ Two things live here: what changed, and — more useful — what is actually tru
 today. Nothing moves into **exists** without a command in this repository that
 runs and a test that would fail if it stopped.
 
+## v1.7 — an annotation you can correct
+
+The second use-trial (a two-person studio laying out a doser) found the least
+forgiving command in the tool. `annot` refused an id that already existed, `rm`
+only knew refs, and an annotation written with a typo had no remedy short of a
+text editor. Its best guess at the syntax — `annot board.mood a1 r1 box
+478,440,110,83 --note "aperture"` — failed with `point must look like 120,340
+(got 'box')`, which names the token but never mentions that a box is a flag.
+
+Now `annot … --replace` rewrites an existing annotation in place — same line,
+same order, no second line — and `unannot FILE ID` removes the words and leaves
+the card. A `box` or `path` token among the points is reported as a flag
+mistake with the working command spelled out. `docs/quickstart.md` teaches all
+three next to the four ref kinds, so the first annotation a person writes is no
+longer discovered by guessing at `--help`.
+
+### exists
+
+| Thing | Proof |
+| --- | --- |
+| A typo is corrected without a text editor, and the rewrite does not clone the line | `tests/test_moodfmt.py`, class `AnnotAuthoringTests`: `test_replace_rewrites_the_words_in_place` (one `a1` line, new words, old words gone) |
+| An annotation can be removed without removing its reference | same class: `test_unannot_removes_the_annotation_and_leaves_the_ref` (`board.annots` empty, `r1` still there) |
+| Removing an annotation that is not there fails by name, not by silence | same class: `test_unannot_of_a_missing_id_fails_and_says_so` (`no such annot 'a9'`, file byte-identical) |
+| A duplicate id is refused and both ways out are named | same class: `test_a_refused_duplicate_names_both_ways_out` (`--replace`, `unannot` both in the message) |
+| The format-line mistake is reported as a flag, with the working command | same class: `test_the_format_line_shape_points_at_the_flag` (`--box` and `not a point` in the message, file untouched) |
+| The quickstart shows the annotation commands and they replay | `docs/quickstart.md` §2, replayed by `python3 scripts/check_docs.py` |
+
+### not yet
+
+- Annotations carry no author. `by=` exists on refs and on nothing else, so a
+  human's words and a model's words are indistinguishable on the board and in
+  the JSON payload. The trial asked for this and it is a format change, not a
+  parser fix, so it is not in this version.
+- `--replace` rewrites in place and keeps no history: after two corrections
+  there is one line, and the first wording is gone.
+- v1.6 said a failed `annot` could leave a line in the board that still parses
+  while the gate reported `all checks passed` with zero annotations. I could not
+  reproduce it: the trial's exact failing command leaves the file
+  byte-identical, `validate` prints `ok … 2 annots`, and no line is written
+  because the error is raised before the append. Withdrawn pending a
+  reproduction, rather than explained away.
+
 ## v1.6 — the missing picture is now a failure
 
 The second use-trial (a two-person studio laying out a doser) spent fourteen
@@ -53,7 +95,8 @@ check is asking a real question rather than failing on principle.
 - An `annot` command that fails midway can leave a line in the board that still
   parses, and the gate reports `all checks passed` with zero annotations. The
   second trial hit this too; annotation loss is invisible for the same structural
-  reason picture loss was.
+  reason picture loss was. (Withdrawn in v1.7: the failing command could not be
+  made to write anything, and v1.7 closes the typo corner that produced it.)
 
 ## v1.1 — lenses: opinions outside the gate
 
